@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "LearnerProfile": {
+      "title": "LearnerProfile",
+      "description": "Synced learner profile, CEFR A1-C1 curriculum unlocks, TEF/TCF readiness, and Pip gamification rewards.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Learner display name." },
+        "targetExam": { "type": "string", "enum": ["TEF", "TCF"] },
+        "targetCefr": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1"] },
+        "dailyXpGoal": { "type": "integer" },
+        "totalXp": { "type": "integer" },
+        "weeklyXp": { "type": "integer" },
+        "goldPlumes": { "type": "integer" },
+        "currentStreak": { "type": "integer" },
+        "longestStreak": { "type": "integer" },
+        "lastActiveDate": { "type": "string" },
+        "completedLessonIds": { "type": "array" },
+        "passedUnitRevisionIds": { "type": "array" },
+        "unlockedCefrLevels": { "type": "array" },
+        "ownedAccessoryIds": { "type": "array" },
+        "equippedHatId": { "type": "string" },
+        "equippedScarfStyle": { "type": "string" },
+        "earnedBadgeIds": { "type": "array" },
+        "readingScore": { "type": "integer" },
+        "listeningScore": { "type": "integer" },
+        "writingScore": { "type": "integer" },
+        "speakingScore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "targetExam",
+        "targetCefr",
+        "dailyXpGoal",
+        "totalXp",
+        "weeklyXp",
+        "goldPlumes",
+        "currentStreak",
+        "longestStreak",
+        "lastActiveDate",
+        "completedLessonIds",
+        "passedUnitRevisionIds",
+        "unlockedCefrLevels",
+        "ownedAccessoryIds",
+        "equippedHatId",
+        "equippedScarfStyle",
+        "earnedBadgeIds",
+        "readingScore",
+        "listeningScore",
+        "writingScore",
+        "speakingScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Per-day XP, study minutes, quest claims, and activity counters keyed by yyyy-MM-dd.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string" },
+        "xpEarned": { "type": "integer" },
+        "studyMinutes": { "type": "integer" },
+        "lessonsPassed": { "type": "integer" },
+        "unitRevisionsPassed": { "type": "integer" },
+        "quizzesCompleted": { "type": "integer" },
+        "translationsCount": { "type": "integer" },
+        "pronunciationsCount": { "type": "integer" },
+        "claimedQuestIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "dateKey",
+        "xpEarned",
+        "studyMinutes",
+        "lessonsPassed",
+        "unitRevisionsPassed",
+        "quizzesCompleted",
+        "translationsCount",
+        "pronunciationsCount",
+        "claimedQuestIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedPhrase": {
+      "title": "SavedPhrase",
+      "description": "Cloud-synced bookmarked French phrase with IPA and grammar tip.",
+      "type": "object",
+      "properties": {
+        "sourceText": { "type": "string" },
+        "frenchText": { "type": "string" },
+        "ipaText": { "type": "string" },
+        "grammarNote": { "type": "string" },
+        "category": { "type": "string" },
+        "mastered": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "sourceText",
+        "frenchText",
+        "ipaText",
+        "grammarNote",
+        "category",
+        "mastered",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamAttempt": {
+      "title": "ExamAttempt",
+      "description": "Saved attempt for lesson test, unit revision, placement test, quiz, or TEF/TCF section.",
+      "type": "object",
+      "properties": {
+        "attemptType": { "type": "string", "enum": ["LESSON_TEST", "UNIT_REVISION", "PLACEMENT", "QUIZ", "TEF", "TCF"] },
+        "sectionCode": { "type": "string" },
+        "title": { "type": "string" },
+        "scorePercent": { "type": "integer" },
+        "passed": { "type": "boolean" },
+        "cefrLevel": { "type": "string" },
+        "nclcBand": { "type": "string" },
+        "feedbackSummary": { "type": "string" },
+        "userResponseSnippet": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "attemptType",
+        "sectionCode",
+        "title",
+        "scorePercent",
+        "passed",
+        "cefrLevel",
+        "nclcBand",
+        "feedbackSummary",
+        "userResponseSnippet",
+        "createdAt"
+      ]
+    },
+    "PronunciationProgress": {
+      "title": "PronunciationProgress",
+      "description": "Tracks audio pronunciation guide practice count and mastery.",
+      "type": "object",
+      "properties": {
+        "guideId": { "type": "string" },
+        "practiceCount": { "type": "integer" },
+        "bestScore": { "type": "integer" },
+        "mastered": { "type": "boolean" },
+        "lastFeedback": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "guideId",
+        "practiceCount",
+        "bestScore",
+        "mastered",
+        "lastFeedback",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/LearnerProfile" },
+      "description": "Owner-isolated learner profile, progress, unlocks, and rewards."
+    },
+    "/users/{userId}/dailyLogs/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Owner-isolated daily activity logs."
+    },
+    "/users/{userId}/savedPhrases/{phraseId}": {
+      "schema": { "$ref": "#/entities/SavedPhrase" },
+      "description": "Owner-isolated saved French phrases."
+    },
+    "/users/{userId}/examAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/ExamAttempt" },
+      "description": "Owner-isolated test, quiz, and TEF/TCF exam attempts."
+    },
+    "/users/{userId}/pronunciationProgress/{guideId}": {
+      "schema": { "$ref": "#/entities/PronunciationProgress" },
+      "description": "Owner-isolated pronunciation guide progress."
+    }
+  }
+}

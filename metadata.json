@@ -1,0 +1,6 @@
+{
+  "name": "Allo",
+  "description": "French learning companion guided by Pip the animated parrot, featuring an A1-C1 blocker-free path with lesson and unit revision tests, gamification rewards, real-time two-way spoken translation, pronunciation guides, 4-section TEF/TCF exam prep, and seamless cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
