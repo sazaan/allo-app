@@ -16,6 +16,8 @@ import com.example.model.SpeakingPromptTask
 import com.example.model.WritingPromptTask
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +37,7 @@ data class QuizRunState(
     val selectedOption: Int? = null,
     val checked: Boolean = false,
     val correctCount: Int = 0,
+    val comboStreak: Int = 0,
     val finished: Boolean = false,
     val isAiGenerated: Boolean = false
 )
@@ -109,6 +112,27 @@ class PracticeAndExamViewModel(
     private val _examObjectiveFinished = MutableStateFlow(false)
     val examObjectiveFinished: StateFlow<Boolean> = _examObjectiveFinished.asStateFlow()
 
+    // Strict Timed Exam Simulation state
+    private val _isStrictTimedExam = MutableStateFlow(false)
+    val isStrictTimedExam: StateFlow<Boolean> = _isStrictTimedExam.asStateFlow()
+
+    private val _examRemainingSeconds = MutableStateFlow(0)
+    val examRemainingSeconds: StateFlow<Int> = _examRemainingSeconds.asStateFlow()
+
+    private val _examTotalSeconds = MutableStateFlow(0)
+    val examTotalSeconds: StateFlow<Int> = _examTotalSeconds.asStateFlow()
+
+    private val _timedSelections = MutableStateFlow<Map<Int, Int>>(emptyMap())
+    val timedSelections: StateFlow<Map<Int, Int>> = _timedSelections.asStateFlow()
+
+    private val _timedAudioPlays = MutableStateFlow<Map<Int, Int>>(emptyMap())
+    val timedAudioPlays: StateFlow<Map<Int, Int>> = _timedAudioPlays.asStateFlow()
+
+    private val _timedOutOnSubmit = MutableStateFlow(false)
+    val timedOutOnSubmit: StateFlow<Boolean> = _timedOutOnSubmit.asStateFlow()
+
+    private var examTickerJob: Job? = null
+
     private val _writingEvaluation = MutableStateFlow<AiRubricEvaluation?>(null)
     val writingEvaluation: StateFlow<AiRubricEvaluation?> = _writingEvaluation.asStateFlow()
 
@@ -166,7 +190,19 @@ class PracticeAndExamViewModel(
         val ok = sel == item.correctIndex
         _quizState.value = q.copy(
             checked = true,
-            correctCount = if (ok) q.correctCount + 1 else q.correctCount
+            correctCount = if (ok) q.correctCount + 1 else q.correctCount,
+            comboStreak = if (ok) q.comboStreak + 1 else 0
+        )
+    }
+
+    fun submitQuizInteractiveOutcome(isCorrect: Boolean) {
+        val q = _quizState.value ?: return
+        if (q.checked || q.finished) return
+        _quizState.value = q.copy(
+            selectedOption = if (isCorrect) 0 else -1,
+            checked = true,
+            correctCount = if (isCorrect) q.correctCount + 1 else q.correctCount,
+            comboStreak = if (isCorrect) q.comboStreak + 1 else 0
         )
     }
 
@@ -277,35 +313,40 @@ class PracticeAndExamViewModel(
         _selectedExamCefr.value = cefr
     }
 
-    fun startObjectiveExamSection(sectionCode: String, useAiFresh: Boolean = false) {
+    fun startObjectiveExamSection(
+        sectionCode: String,
+        useAiFresh: Boolean = false,
+        strictTimed: Boolean = false
+    ) {
         val exam = _selectedExam.value
         val cefr = _selectedExamCefr.value
         _errorMessage.value = null
 
         if (!useAiFresh) {
-            val questions = if (sectionCode == "CO") {
-                PracticeAndExamCatalog.listeningQuestions(exam, cefr)
-            } else {
-                PracticeAndExamCatalog.readingQuestions(exam, cefr)
+            val questions = when (sectionCode) {
+                "CO" -> PracticeAndExamCatalog.listeningQuestions(exam, cefr)
+                "FULL_MOCK" -> PracticeAndExamCatalog.fullMockExamQuestions(exam, cefr)
+                else -> PracticeAndExamCatalog.readingQuestions(exam, cefr)
             }
-            launchObjectiveSet(sectionCode, questions)
+            launchObjectiveSet(sectionCode, questions, strictTimed)
             return
         }
 
         viewModelScope.launch {
             _isLoadingQuiz.value = true
             try {
-                val sectionLabel = if (sectionCode == "CO") {
-                    "$exam Listening Comprehension (CO) audio dialogues"
-                } else {
-                    "$exam Reading Comprehension & Lexique (CE)"
+                val sectionLabel = when (sectionCode) {
+                    "CO" -> "$exam Listening Comprehension (CO) audio dialogues"
+                    "FULL_MOCK" -> "$exam Full Certification Mock combining Reading (CE) & Listening (CO)"
+                    else -> "$exam Reading Comprehension & Lexique (CE)"
                 }
+                val qCount = if (sectionCode == "FULL_MOCK") 8 else 5
                 val questions = aiService.generateQuizQuestions(
                     topic = sectionLabel,
                     cefrLevel = cefr,
-                    count = 5
+                    count = qCount
                 )
-                launchObjectiveSet(sectionCode, questions)
+                launchObjectiveSet(sectionCode, questions, strictTimed)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -317,7 +358,12 @@ class PracticeAndExamViewModel(
         }
     }
 
-    private fun launchObjectiveSet(sectionCode: String, questions: List<AssessmentQuestion>) {
+    private fun launchObjectiveSet(
+        sectionCode: String,
+        questions: List<AssessmentQuestion>,
+        strictTimed: Boolean
+    ) {
+        examTickerJob?.cancel()
         _activeExamSection.value = sectionCode
         _activeExamObjectiveQuestions.value = questions
         _examQuestionIndex.value = 0
@@ -325,6 +371,103 @@ class PracticeAndExamViewModel(
         _examChecked.value = false
         _examCorrectCount.value = 0
         _examObjectiveFinished.value = false
+        _isStrictTimedExam.value = strictTimed
+        _timedSelections.value = emptyMap()
+        _timedAudioPlays.value = emptyMap()
+        _timedOutOnSubmit.value = false
+
+        if (strictTimed && questions.isNotEmpty()) {
+            val secPerQ = if (sectionCode == "CE") 45 else 50
+            val totalSecs = (questions.size * secPerQ).coerceAtLeast(120)
+            _examTotalSeconds.value = totalSecs
+            _examRemainingSeconds.value = totalSecs
+            examTickerJob = viewModelScope.launch {
+                while (_examRemainingSeconds.value > 0 && !_examObjectiveFinished.value) {
+                    delay(1000L)
+                    if (_examObjectiveFinished.value) break
+                    val next = (_examRemainingSeconds.value - 1).coerceAtLeast(0)
+                    _examRemainingSeconds.value = next
+                    if (next == 0) {
+                        finishTimedObjectiveExam(timedOut = true)
+                        break
+                    }
+                }
+            }
+        } else {
+            _examTotalSeconds.value = 0
+            _examRemainingSeconds.value = 0
+        }
+    }
+
+    fun selectTimedOption(questionIndex: Int, optionIndex: Int) {
+        if (!_isStrictTimedExam.value || _examObjectiveFinished.value) return
+        _timedSelections.value = _timedSelections.value + (questionIndex to optionIndex)
+    }
+
+    fun jumpToTimedQuestion(index: Int) {
+        val qs = _activeExamObjectiveQuestions.value
+        if (index in qs.indices) {
+            _examQuestionIndex.value = index
+        }
+    }
+
+    fun playTimedAudioWithLimit(questionIndex: Int, frenchText: String): Boolean {
+        val used = _timedAudioPlays.value[questionIndex] ?: 0
+        if (_isStrictTimedExam.value && used >= 2) {
+            return false
+        }
+        _timedAudioPlays.value = _timedAudioPlays.value + (questionIndex to (used + 1))
+        audioController.speakFrench(frenchText, slow = false)
+        return true
+    }
+
+    fun finishTimedObjectiveExam(timedOut: Boolean = false) {
+        if (_examObjectiveFinished.value) return
+        examTickerJob?.cancel()
+        val qs = _activeExamObjectiveQuestions.value
+        val picks = _timedSelections.value
+        val correct = qs.indices.count { idx -> picks[idx] == qs[idx].correctIndex }
+        _examCorrectCount.value = correct
+        _timedOutOnSubmit.value = timedOut
+        _examObjectiveFinished.value = true
+
+        val section = _activeExamSection.value ?: "CE"
+        val total = qs.size.coerceAtLeast(1)
+        val score = ((correct.toFloat() / total.toFloat()) * 100f).toInt()
+        val nclc = estimateNclc(score, _selectedExamCefr.value)
+        val exam = _selectedExam.value
+        val isFullMock = section == "FULL_MOCK"
+        val xpAward = if (isFullMock) 90 else 50
+        val plumeAward = if (isFullMock) {
+            if (score >= 70) 40 else 18
+        } else {
+            if (score >= 75) 25 else 12
+        }
+
+        val elapsedMinutes = ((_examTotalSeconds.value - _examRemainingSeconds.value) / 60).coerceAtLeast(2)
+
+        viewModelScope.launch {
+            repository.recordLearningProgress(
+                userId = currentUserId,
+                xpDelta = xpAward,
+                plumesDelta = plumeAward,
+                studyMinutesDelta = elapsedMinutes,
+                readingScoreUpdate = if (section == "CE" || isFullMock) score else null,
+                listeningScoreUpdate = if (section == "CO" || isFullMock) score else null
+            )
+            repository.saveExamAttempt(
+                userId = currentUserId,
+                attemptType = exam,
+                sectionCode = "TIMED_$section",
+                title = "Timed $exam ${if (isFullMock) "Full Mock" else section} (${_selectedExamCefr.value})",
+                scorePercent = score,
+                passed = score >= 70,
+                cefrLevel = _selectedExamCefr.value,
+                nclcBand = nclc,
+                feedbackSummary = "$correct/${qs.size} correct${if (timedOut) " (Time expired)" else ""} • $nclc",
+                userResponseSnippet = ""
+            )
+        }
     }
 
     fun selectExamOption(idx: Int) {
@@ -355,21 +498,28 @@ class PracticeAndExamViewModel(
             val score = ((_examCorrectCount.value.toFloat() / total.toFloat()) * 100f).toInt()
             val nclc = estimateNclc(score, _selectedExamCefr.value)
             val exam = _selectedExam.value
+            val isFullMock = section == "FULL_MOCK"
+            val xpAward = if (isFullMock) 75 else 40
+            val plumeAward = if (isFullMock) {
+                if (score >= 70) 35 else 15
+            } else {
+                if (score >= 75) 20 else 10
+            }
 
             viewModelScope.launch {
                 repository.recordLearningProgress(
                     userId = currentUserId,
-                    xpDelta = 40,
-                    plumesDelta = if (score >= 75) 20 else 10,
-                    studyMinutesDelta = 5,
-                    readingScoreUpdate = if (section == "CE") score else null,
-                    listeningScoreUpdate = if (section == "CO") score else null
+                    xpDelta = xpAward,
+                    plumesDelta = plumeAward,
+                    studyMinutesDelta = if (isFullMock) 12 else 5,
+                    readingScoreUpdate = if (section == "CE" || isFullMock) score else null,
+                    listeningScoreUpdate = if (section == "CO" || isFullMock) score else null
                 )
                 repository.saveExamAttempt(
                     userId = currentUserId,
                     attemptType = exam,
                     sectionCode = section,
-                    title = "$exam $section (${_selectedExamCefr.value})",
+                    title = if (isFullMock) "$exam Full Mock (${_selectedExamCefr.value})" else "$exam $section (${_selectedExamCefr.value})",
                     scorePercent = score,
                     passed = score >= 70,
                     cefrLevel = _selectedExamCefr.value,
@@ -382,6 +532,8 @@ class PracticeAndExamViewModel(
     }
 
     fun closeObjectiveExam() {
+        examTickerJob?.cancel()
+        _isStrictTimedExam.value = false
         _activeExamSection.value = null
         _activeExamObjectiveQuestions.value = emptyList()
         _examObjectiveFinished.value = false

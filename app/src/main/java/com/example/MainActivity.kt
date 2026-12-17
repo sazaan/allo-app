@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -80,6 +81,7 @@ import com.example.ui.screens.ProgressAndShopScreen
 import com.example.ui.theme.AlloTheme
 import com.example.ui.viewmodel.AlloMainViewModel
 import com.example.ui.viewmodel.LiveTranslatorViewModel
+import com.example.ui.viewmodel.PipChatViewModel
 import com.example.ui.viewmodel.PracticeAndExamViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -225,6 +227,22 @@ fun AlloAuthenticatedShell(
         }
     )
 
+    val pipChatViewModel: PipChatViewModel = viewModel(
+        key = "pip_chat_$currentUserId",
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY])
+                val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                PipChatViewModel(
+                    aiService = FrenchAiService(),
+                    repository = AlloFirestoreRepository(db),
+                    audioController = audioController,
+                    currentUserId = currentUserId
+                )
+            }
+        }
+    )
+
     val profileState by mainViewModel.profileState.collectAsStateWithLifecycle()
     val dailyLogs by mainViewModel.dailyLogsState.collectAsStateWithLifecycle()
     val savedPhrases by mainViewModel.savedPhrasesState.collectAsStateWithLifecycle()
@@ -357,15 +375,22 @@ fun AlloAuthenticatedShell(
                         NavHost(
                             navController = navController,
                             startDestination = AlloDestination.LEARN.route,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                         ) {
                             composable(AlloDestination.LEARN.route) {
                                 LearnPathScreen(
                                     viewModel = mainViewModel,
                                     profile = profile,
                                     todayLog = todayLog,
+                                    savedPhrases = savedPhrases,
+                                    examAttempts = examAttempts,
                                     isPipSpeaking = isPipSpeaking,
-                                    onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) }
+                                    isListening = isListening,
+                                    partialTranscript = partialTranscript,
+                                    onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) },
+                                    onCaptureFrench = { onResult -> audioController.startListening("fr-FR", onResult) }
                                 )
                             }
                             composable(AlloDestination.LIVE.route) {
@@ -381,11 +406,14 @@ fun AlloAuthenticatedShell(
                             composable(AlloDestination.PRACTICE.route) {
                                 PracticeScreen(
                                     viewModel = practiceExamViewModel,
+                                    pipChatViewModel = pipChatViewModel,
                                     profile = profile,
                                     isListening = isListening,
                                     isPipSpeaking = isPipSpeaking,
+                                    partialTranscript = partialTranscript,
                                     audioError = audioError,
-                                    onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) }
+                                    onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) },
+                                    onCaptureFrench = { onResult -> audioController.startListening("fr-FR", onResult) }
                                 )
                             }
                             composable(AlloDestination.EXAMS.route) {

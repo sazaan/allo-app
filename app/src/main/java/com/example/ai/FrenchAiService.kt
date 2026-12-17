@@ -4,6 +4,8 @@ import android.util.Log
 import com.example.model.AiRubricEvaluation
 import com.example.model.AssessmentQuestion
 import com.example.model.LiveTranslationTurn
+import com.example.model.PipChatMessage
+import com.example.model.PipConversationScenario
 import com.example.model.PronunciationEvaluation
 import com.example.model.QuestionKind
 import com.google.firebase.Firebase
@@ -98,6 +100,19 @@ class FrenchAiService {
         )
     )
 
+    private val pipChatSchema = Schema.obj(
+        properties = mapOf(
+            "pipFrenchReply" to Schema.string("Natural, engaging conversational reply in French adapted to the learner's CEFR level (1-3 sentences) ending with a natural follow-up question."),
+            "englishTranslation" to Schema.string("Clear natural English translation of pipFrenchReply"),
+            "gentleCorrection" to Schema.string("Brief encouraging English tip fixing any grammar/spelling error in the learner's last message, or empty string if natural/correct", nullable = true),
+            "ipaFocus" to Schema.string("IPA guide for one key phrase from pipFrenchReply", nullable = true),
+            "suggestedReplies" to Schema.array(
+                items = Schema.string("2-3 short natural French responses the learner could say next"),
+                description = "Suggested French follow-ups"
+            )
+        )
+    )
+
     private val alloTutorInstruction = content {
         text(
             "You are Pip, an encouraging, expert French language tutor and TEF/TCF examiner. " +
@@ -172,6 +187,21 @@ class FrenchAiService {
         Firebase.ai.generativeModel(
             modelName = FALLBACK_MODEL,
             generationConfig = buildJsonConfig(pronunciationSchema, ThinkingLevel.MINIMAL),
+            systemInstruction = alloTutorInstruction
+        )
+    }
+
+    private val primaryPipChatModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = PRIMARY_MODEL,
+            generationConfig = buildJsonConfig(pipChatSchema, ThinkingLevel.LOW, tokens = 4096),
+            systemInstruction = alloTutorInstruction
+        )
+    }
+    private val fallbackPipChatModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = FALLBACK_MODEL,
+            generationConfig = buildJsonConfig(pipChatSchema, ThinkingLevel.MINIMAL, tokens = 4096),
             systemInstruction = alloTutorInstruction
         )
     }
@@ -355,6 +385,77 @@ class FrenchAiService {
             clarityLabel = obj.optString("clarityLabel", "Good Effort"),
             feedback = obj.optString("feedback", "Keep practicing the vowel resonance."),
             tip = obj.optString("tip", "Speak slowly and round your lips cleanly.")
+        )
+    }
+
+    suspend fun chatWithPip(
+        userMessage: String,
+        scenario: PipConversationScenario,
+        cefrLevel: String,
+        historyMessages: List<PipChatMessage>
+    ): PipChatMessage {
+        val chatHistory = historyMessages.takeLast(8).map { msg ->
+            content(if (msg.isFromPip) "model" else "user") {
+                text(msg.text)
+            }
+        }
+        val prompt = """
+            Roleplay & conversation practice with the learner!
+            Scenario: ${scenario.title} — ${scenario.description}
+            Target CEFR level: $cefrLevel (match French complexity, idioms, and tense difficulty to $cefrLevel).
+            
+            Learner just said: "$userMessage"
+            
+            If the learner wrote in English because they didn't know how to say something, gently show how to say it in French in gentleCorrection and keep the roleplay going in French!
+            Keep pipFrenchReply warm, conversational, and concise (1-3 sentences), ending with a natural question or prompt.
+        """.trimIndent()
+
+        suspend fun runChatStream(model: GenerativeModel): String {
+            val chat = model.startChat(history = chatHistory)
+            val buffer = StringBuilder()
+            chat.sendMessageStream(prompt).collect { chunk ->
+                val delta = chunk.text
+                if (!delta.isNullOrEmpty()) {
+                    buffer.append(delta)
+                }
+            }
+            return buffer.toString()
+        }
+
+        val rawJson = try {
+            withTimeout(PRIMARY_TIMEOUT_MS) { runChatStream(primaryPipChatModel) }
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Log.w(TAG, "Primary Pip chat timed out; failing over to $FALLBACK_MODEL", e)
+            withTimeout(FALLBACK_TIMEOUT_MS) { runChatStream(fallbackPipChatModel) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!isTransientFailure(e)) throw e
+            Log.w(TAG, "Primary Pip chat hit transient error; failing over to $FALLBACK_MODEL", e)
+            withTimeout(FALLBACK_TIMEOUT_MS) { runChatStream(fallbackPipChatModel) }
+        }
+
+        if (rawJson.isBlank()) throw IllegalStateException("Pip did not return a reply.")
+        val obj = JSONObject(rawJson)
+        val repliesArr = obj.optJSONArray("suggestedReplies")
+        val suggestions = if (repliesArr != null) {
+            (0 until repliesArr.length()).mapNotNull { idx ->
+                repliesArr.optString(idx, "").trim().takeIf { it.isNotEmpty() }
+            }.take(3)
+        } else {
+            emptyList()
+        }
+        val correction = obj.optString("gentleCorrection", "").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+        val ipa = obj.optString("ipaFocus", "").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+        return PipChatMessage(
+            id = UUID.randomUUID().toString(),
+            isFromPip = true,
+            text = obj.optString("pipFrenchReply", "").ifBlank { "Très bien ! Continue, je t'écoute." },
+            englishTranslation = obj.optString("englishTranslation", ""),
+            gentleCorrection = correction,
+            ipaFocus = ipa,
+            suggestedReplies = suggestions
         )
     }
 

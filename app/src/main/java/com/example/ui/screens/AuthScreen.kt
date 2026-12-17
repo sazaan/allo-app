@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -82,22 +85,29 @@ fun AuthScreen(
         )
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.TopCenter
     ) {
+        val viewportHeight = maxHeight
+        val isCompact = viewportHeight < 660.dp
+        val pipSize = if (isCompact) 104.dp else 132.dp
+        val verticalPad = if (isCompact) 12.dp else 16.dp
+
         Column(
             modifier = Modifier
                 .widthIn(max = 520.dp)
-                .fillMaxSize()
+                .fillMaxWidth()
+                .heightIn(min = viewportHeight)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 22.dp, vertical = verticalPad),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Landing-page inspired header bar: Allo badge + interactive EN | FR pill
+            // 1. Top Header Bar: Allo badge + interactive EN | FR pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -135,7 +145,7 @@ fun AuthScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
                     Row(
-                        modifier = Modifier.padding(4.dp),
+                        modifier = Modifier.padding(3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
@@ -174,103 +184,97 @@ fun AuthScreen(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
-
-            // Pip Mascot + Floating White "Pip / Allo!" Speech Bubble
+            // 2. Center Hero: Pip + Floating Bubble + Editorial Copy + Pills
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = if (isCompact) 6.dp else 10.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isCompact) 8.dp else 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surface,
-                            shape = RoundedCornerShape(18.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            shadowElevation = 1.dp,
-                            modifier = Modifier.padding(start = 68.dp)
+                    PipMascot(
+                        size = pipSize,
+                        mood = PipMood.CELEBRATING
+                    )
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        shadowElevation = 1.dp,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .offset(x = if (isCompact) 64.dp else 76.dp, y = (-2).dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                            ) {
-                                Text(
-                                    text = "Pip",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = if (uiInFrench) "Allô !" else "Allo!",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                            Text(
+                                text = "Pip",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = if (uiInFrench) "Allô !" else "Allo!",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                         }
-                        PipMascot(
-                            size = 180.dp,
-                            mood = PipMood.CELEBRATING
-                        )
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
-
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.Start
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(if (isCompact) 4.dp else 6.dp)
                 ) {
                     Text(
                         text = if (uiInFrench) {
-                            "Allo, voici Pip,\nle perroquet francophone d'Allo"
+                            "Allo, voici Pip — votre perroquet francophone"
                         } else {
-                            "Allo, meet Pip,\nAllo's very own French-speaking parrot"
+                            "Allo, meet Pip — Allo's French-speaking parrot"
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(Modifier.height(10.dp))
                     Text(
                         text = if (uiInFrench) {
                             "Parlez français avec confiance."
                         } else {
                             "Speak French with confidence."
                         },
-                        style = MaterialTheme.typography.displayLarge,
+                        style = if (isCompact) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displayMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(Modifier.height(10.dp))
                     Text(
                         text = if (uiInFrench) {
-                            "Ravi que tu sois là. Un peu de français chaque jour fait toute la différence — progresse jusqu'au C1, traduis en direct et prépare le TEF & le TCF sans blocage."
+                            "Progressez jusqu'au C1, parlez en direct EN ↔ FR et préparez le TEF & le TCF à votre rythme, sans blocage."
                         } else {
-                            "Glad you flew in. A little French each day goes a long way—learn up to C1, practice live EN ↔ FR speech, and prep for TEF & TCF with zero blockers."
+                            "Learn up to C1, practice live EN ↔ FR speech, and prep for TEF & TCF at your own pace with zero blockers."
                         },
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    LandingFeaturePill(if (uiInFrench) "Parcours A1 → C1" else "A1 → C1 Path")
+                    LandingFeaturePill(if (uiInFrench) "Voix EN ↔ FR" else "Live EN ↔ FR")
+                    LandingFeaturePill(if (uiInFrench) "Prépa TEF & TCF" else "TEF & TCF Prep")
+                    LandingFeaturePill(if (uiInFrench) "Synchro cloud" else "Cloud Sync")
+                }
             }
 
-            Spacer(Modifier.height(18.dp))
-
-            // Clean white pill chips matching the landing page CTA chip cluster
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                LandingFeaturePill(if (uiInFrench) "Parcours A1 → C1" else "A1 → C1 Path")
-                LandingFeaturePill(if (uiInFrench) "Voix EN ↔ FR en direct" else "Live EN ↔ FR Voice")
-                LandingFeaturePill(if (uiInFrench) "Prépa TEF & TCF" else "TEF & TCF Prep")
-                LandingFeaturePill(if (uiInFrench) "Guides de prononciation" else "Pronunciation Guides")
-                LandingFeaturePill(if (uiInFrench) "Synchro multi-appareils" else "Multi-Device Sync")
-            }
-
-            Spacer(Modifier.height(22.dp))
-
+            // 3. Bottom Action: Error + Google Sign-In CTA
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -278,16 +282,16 @@ fun AuthScreen(
                 if (errorMessage != null) {
                     Surface(
                         color = MaterialTheme.colorScheme.errorContainer,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 12.dp)
+                            .padding(bottom = 8.dp)
                     ) {
                         Text(
                             text = errorMessage ?: "",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.padding(12.dp)
+                            modifier = Modifier.padding(10.dp)
                         )
                     }
                 }
@@ -316,7 +320,7 @@ fun AuthScreen(
                     enabled = !isSigningIn && !isCheckingSilent,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(54.dp)
                         .testTag("google_sign_in_button"),
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
@@ -365,9 +369,9 @@ private fun LandingFeaturePill(label: String) {
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
         )
     }
 }

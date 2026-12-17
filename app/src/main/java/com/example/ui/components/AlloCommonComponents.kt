@@ -2,8 +2,10 @@ package com.example.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -45,17 +47,20 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.model.AssessmentQuestion
 import com.example.model.LearnerProfile
+import com.example.model.QuestionKind
 import com.example.ui.theme.BordeauxPrimary
 import com.example.ui.theme.BordeauxSoftTint
 import com.example.ui.theme.ErrorCrimson
@@ -225,12 +230,16 @@ fun InteractiveAssessmentView(
     equippedHatId: String,
     equippedScarfStyle: String,
     isPipSpeaking: Boolean,
+    isListening: Boolean = false,
+    partialTranscript: String = "",
     onSelectOption: (Int) -> Unit,
     onCheckAnswer: () -> Unit,
+    onSubmitInteractive: ((Boolean) -> Unit)? = null,
     onNext: () -> Unit,
     onRetry: () -> Unit,
     onClose: () -> Unit,
-    onPlayAudio: (String, Boolean) -> Unit
+    onPlayAudio: (String, Boolean) -> Unit,
+    onCaptureSpeech: (((String) -> Unit) -> Unit)? = null
 ) {
     BackHandler(onBack = onClose)
 
@@ -244,10 +253,11 @@ fun InteractiveAssessmentView(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Top
         ) {
+            Spacer(Modifier.height(12.dp))
             AnimatedVisibility(visible = true, enter = fadeIn() + scaleIn()) {
                 PipMascot(
                     size = 160.dp,
@@ -333,13 +343,25 @@ fun InteractiveAssessmentView(
 
     val question = questions.getOrNull(currentIndex) ?: return
     val isCorrectSelection = answerChecked && selectedOptionIndex == question.correctIndex
-    val progress = (currentIndex + 1).toFloat() / questions.size.coerceAtLeast(1).toFloat()
+    val targetProgress = (currentIndex + 1).toFloat() / questions.size.coerceAtLeast(1).toFloat()
+    val animatedProgress by animateFloatAsState(targetValue = targetProgress, label = "assessmentProgress")
+    val haptic = LocalHapticFeedback.current
 
     val pipMood = when {
+        isListening -> PipMood.LISTENING
         isPipSpeaking -> PipMood.SPEAKING
         answerChecked && isCorrectSelection -> PipMood.CELEBRATING
         answerChecked && !isCorrectSelection -> PipMood.ENCOURAGING
         else -> PipMood.IDLE
+    }
+
+    val kindBadge = when (question.kind) {
+        QuestionKind.WORD_BANK -> "BUILD THE PHRASE"
+        QuestionKind.MATCH_PAIRS -> "TAP THE PAIRS"
+        QuestionKind.SPEAK_REPEAT -> "SPEAK WITH PIP"
+        QuestionKind.LISTENING_CHOICE -> "LISTEN & PICK"
+        QuestionKind.FILL_BLANK -> "COMPLETE THE SENTENCE"
+        QuestionKind.MULTIPLE_CHOICE -> "QUICK CHECK"
     }
 
     Column(
@@ -368,10 +390,10 @@ fun InteractiveAssessmentView(
                 )
                 Spacer(Modifier.height(4.dp))
                 LinearProgressIndicator(
-                    progress = { progress },
+                    progress = { animatedProgress },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(8.dp)
+                        .height(10.dp)
                         .clip(RoundedCornerShape(50)),
                     color = BordeauxPrimary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
@@ -381,7 +403,8 @@ fun InteractiveAssessmentView(
             if (comboStreak >= 2) {
                 Surface(
                     color = GoldSoftTint,
-                    shape = RoundedCornerShape(50)
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, GoldTertiary)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -428,168 +451,262 @@ fun InteractiveAssessmentView(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.outline)
                 ) {
-                    Text(
-                        text = question.prompt,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(14.dp)
-                    )
-                }
-            }
-
-            // Optional French Listening Audio Card
-            if (!question.frenchAudioPrompt.isNullOrBlank()) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text(
-                            text = "Audio Prompt",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        AudioPlayButtonRow(
-                            frenchText = question.frenchAudioPrompt,
-                            onPlayNormal = { onPlayAudio(it, false) },
-                            onPlaySlow = { onPlayAudio(it, true) }
-                        )
-                    }
-                }
-            }
-
-            // Answer Choices
-            question.options.forEachIndexed { idx, option ->
-                val isSelected = selectedOptionIndex == idx
-                val isCorrectOption = idx == question.correctIndex
-
-                val containerColor = when {
-                    answerChecked && isCorrectOption -> SageSoftTint
-                    answerChecked && isSelected && !isCorrectOption -> Color(0xFFFBE6E8)
-                    isSelected -> MaterialTheme.colorScheme.primaryContainer
-                    else -> MaterialTheme.colorScheme.surface
-                }
-                val borderColor = when {
-                    answerChecked && isCorrectOption -> SuccessSage
-                    answerChecked && isSelected && !isCorrectOption -> ErrorCrimson
-                    isSelected -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.outline
-                }
-
-                Surface(
-                    onClick = { onSelectOption(idx) },
-                    enabled = !answerChecked,
-                    shape = RoundedCornerShape(16.dp),
-                    color = containerColor,
-                    border = BorderStroke(if (isSelected || (answerChecked && isCorrectOption)) 2.dp else 1.dp, borderColor),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("assessment_option_$idx")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.surfaceVariant
-                                ),
-                            contentAlignment = Alignment.Center
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Surface(
+                            color = BordeauxSoftTint,
+                            shape = RoundedCornerShape(50)
                         ) {
                             Text(
-                                text = "${idx + 1}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                text = kindBadge,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BordeauxPrimary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
-                        Spacer(Modifier.width(12.dp))
                         Text(
-                            text = option,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
+                            text = question.prompt,
+                            style = MaterialTheme.typography.titleMedium
                         )
-                        if (answerChecked && isCorrectOption) {
-                            Icon(
-                                imageVector = Icons.Rounded.CheckCircle,
-                                contentDescription = "Correct option",
-                                tint = SuccessSage
+                    }
+                }
+            }
+
+            // Challenge Body by Kind
+            when (question.kind) {
+                QuestionKind.WORD_BANK -> {
+                    WordBankChallengeBody(
+                        question = question,
+                        answerChecked = answerChecked,
+                        onPlayAudio = onPlayAudio,
+                        onSubmitResult = { isOk ->
+                            haptic.performHapticFeedback(
+                                if (isOk) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress
                             )
+                            onSubmitInteractive?.invoke(isOk)
+                        }
+                    )
+                }
+
+                QuestionKind.MATCH_PAIRS -> {
+                    MatchPairsChallengeBody(
+                        question = question,
+                        answerChecked = answerChecked,
+                        onSubmitResult = { isOk ->
+                            haptic.performHapticFeedback(
+                                if (isOk) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress
+                            )
+                            onSubmitInteractive?.invoke(isOk)
+                        }
+                    )
+                }
+
+                QuestionKind.SPEAK_REPEAT -> {
+                    SpeakRepeatChallengeBody(
+                        question = question,
+                        answerChecked = answerChecked,
+                        isListening = isListening,
+                        partialTranscript = partialTranscript,
+                        onPlayAudio = onPlayAudio,
+                        onCaptureSpeech = onCaptureSpeech,
+                        onSubmitResult = { isOk ->
+                            onSubmitInteractive?.invoke(isOk)
+                        }
+                    )
+                }
+
+                QuestionKind.MULTIPLE_CHOICE,
+                QuestionKind.LISTENING_CHOICE,
+                QuestionKind.FILL_BLANK -> {
+                    if (!question.frenchAudioPrompt.isNullOrBlank()) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Text(
+                                    text = "Audio Prompt",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                AudioPlayButtonRow(
+                                    frenchText = question.frenchAudioPrompt,
+                                    onPlayNormal = { onPlayAudio(it, false) },
+                                    onPlaySlow = { onPlayAudio(it, true) }
+                                )
+                            }
+                        }
+                    }
+
+                    question.options.forEachIndexed { idx, option ->
+                        val isSelected = selectedOptionIndex == idx
+                        val isCorrectOption = idx == question.correctIndex
+
+                        val containerColor = when {
+                            answerChecked && isCorrectOption -> SageSoftTint
+                            answerChecked && isSelected && !isCorrectOption -> Color(0xFFFBE6E8)
+                            isSelected -> MaterialTheme.colorScheme.primaryContainer
+                            else -> MaterialTheme.colorScheme.surface
+                        }
+                        val borderColor = when {
+                            answerChecked && isCorrectOption -> SuccessSage
+                            answerChecked && isSelected && !isCorrectOption -> ErrorCrimson
+                            isSelected -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.outline
+                        }
+
+                        Surface(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectOption(idx)
+                            },
+                            enabled = !answerChecked,
+                            shape = RoundedCornerShape(16.dp),
+                            color = containerColor,
+                            border = BorderStroke(
+                                if (isSelected || (answerChecked && isCorrectOption)) 2.dp else 1.2.dp,
+                                borderColor
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("assessment_option_$idx")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.surfaceVariant
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "${idx + 1}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    text = option,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (answerChecked && isCorrectOption) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = "Correct option",
+                                        tint = SuccessSage
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            // Explanation Feedback Card
-            AnimatedVisibility(visible = answerChecked) {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = if (isCorrectSelection) SageSoftTint else GoldSoftTint,
-                    border = BorderStroke(1.dp, if (isCorrectSelection) SuccessSage else GoldTertiary),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+            Spacer(Modifier.height(12.dp))
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Bottom Action Area: Check button for MCQ, or Duolingo-style slide-up feedback drawer
+        val isChoiceKind = question.kind == QuestionKind.MULTIPLE_CHOICE ||
+            question.kind == QuestionKind.LISTENING_CHOICE ||
+            question.kind == QuestionKind.FILL_BLANK
+
+        if (!answerChecked && isChoiceKind) {
+            TactileButton3D(
+                onClick = {
+                    val isRight = selectedOptionIndex == question.correctIndex
+                    haptic.performHapticFeedback(
+                        if (isRight) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress
+                    )
+                    onCheckAnswer()
+                },
+                enabled = selectedOptionIndex != null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("check_answer_button")
+            ) {
+                Text("Check Answer", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        AnimatedVisibility(
+            visible = answerChecked,
+            enter = slideInVertically { it / 2 } + fadeIn()
+        ) {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = if (isCorrectSelection) SageSoftTint else GoldSoftTint,
+                border = BorderStroke(1.5.dp, if (isCorrectSelection) SuccessSage else GoldTertiary),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = if (isCorrectSelection) "Bravo ! Exactement." else "Bon essai — voici l'astuce :",
+                            text = if (isCorrectSelection) "Bravo ! Exactement." else "Presque — astuce :",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = if (isCorrectSelection) SageDeep else Color(0xFF634817)
                         )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = question.explanation,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        if (!question.frenchAudioPrompt.isNullOrBlank()) {
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = "Transcript: « ${question.frenchAudioPrompt} »",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = BordeauxPrimary
-                            )
+                        if (isCorrectSelection) {
+                            Surface(color = Color.White.copy(alpha = 0.7f), shape = RoundedCornerShape(50)) {
+                                Text(
+                                    text = if (comboStreak >= 2) "+XP • ${comboStreak}x" else "+XP",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = SageDeep,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
                         }
                     }
+                    Text(
+                        text = question.explanation,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (!question.frenchAudioPrompt.isNullOrBlank()) {
+                        Text(
+                            text = "« ${question.frenchAudioPrompt} »",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = BordeauxPrimary
+                        )
+                    }
+                    TactileButton3D(
+                        onClick = onNext,
+                        containerColor = if (isCorrectSelection) SuccessSage else BordeauxPrimary,
+                        lipColor = if (isCorrectSelection) SageDeep else Color(0xFF4D1724),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("next_question_button")
+                    ) {
+                        Text(
+                            text = if (currentIndex + 1 < questions.size) "Continue" else "See Results",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        if (!answerChecked) {
-            Button(
-                onClick = onCheckAnswer,
-                enabled = selectedOptionIndex != null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .testTag("check_answer_button")
-            ) {
-                Text("Check Answer")
-            }
-        } else {
-            Button(
-                onClick = onNext,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .testTag("next_question_button"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isCorrectSelection) SuccessSage else BordeauxPrimary
-                )
-            ) {
-                Text(if (currentIndex + 1 < questions.size) "Continue" else "See Results")
             }
         }
     }

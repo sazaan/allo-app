@@ -16,10 +16,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -27,10 +30,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -47,9 +56,12 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,21 +78,25 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.PracticeAndExamCatalog
 import com.example.model.AiRubricEvaluation
+import com.example.model.CertificationSectionReport
 import com.example.model.LearnerProfile
 import com.example.model.SpeakingPromptTask
 import com.example.model.WritingPromptTask
 import com.example.ui.components.InteractiveAssessmentView
 import com.example.ui.components.PipMascot
 import com.example.ui.components.PipMood
+import com.example.ui.components.TimedExamSimulatorView
 import com.example.ui.theme.BordeauxPrimary
 import com.example.ui.theme.BordeauxSoftTint
 import com.example.ui.theme.CreamCard
+import com.example.ui.theme.ErrorCrimson
 import com.example.ui.theme.GoldSoftTint
 import com.example.ui.theme.GoldTertiary
 import com.example.ui.theme.SageDeep
 import com.example.ui.theme.SageSoftTint
 import com.example.ui.theme.SuccessSage
 import com.example.ui.viewmodel.PracticeAndExamViewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun ExamPrepScreen(
@@ -103,12 +119,44 @@ fun ExamPrepScreen(
     val isLoadingAi by viewModel.isLoadingQuiz.collectAsStateWithLifecycle()
     val errorMsg by viewModel.errorMessage.collectAsStateWithLifecycle()
 
+    val isStrictTimed by viewModel.isStrictTimedExam.collectAsStateWithLifecycle()
+    val remainingSecs by viewModel.examRemainingSeconds.collectAsStateWithLifecycle()
+    val totalSecs by viewModel.examTotalSeconds.collectAsStateWithLifecycle()
+    val timedSelections by viewModel.timedSelections.collectAsStateWithLifecycle()
+    val timedAudioPlays by viewModel.timedAudioPlays.collectAsStateWithLifecycle()
+    val timedOutOnSubmit by viewModel.timedOutOnSubmit.collectAsStateWithLifecycle()
+
     var activeWritingTask by remember { mutableStateOf<WritingPromptTask?>(null) }
     var activeSpeakingTask by remember { mutableStateOf<SpeakingPromptTask?>(null) }
 
     if (activeSection != null && objectiveQuestions.isNotEmpty()) {
+        val isFullMock = activeSection == "FULL_MOCK"
+        if (isStrictTimed) {
+            TimedExamSimulatorView(
+                title = if (isFullMock) "Timed $selectedExam Full Mock • $selectedCefr" else "Timed $selectedExam ${activeSection} • $selectedCefr",
+                sectionCode = activeSection!!,
+                exam = selectedExam,
+                questions = objectiveQuestions,
+                currentIndex = qIndex,
+                remainingSeconds = remainingSecs,
+                totalSeconds = totalSecs,
+                selections = timedSelections,
+                audioPlaysUsed = timedAudioPlays,
+                finished = finished,
+                timedOut = timedOutOnSubmit,
+                equippedHatId = profile.equippedHatId,
+                equippedScarfStyle = profile.equippedScarfStyle,
+                onSelectOption = viewModel::selectTimedOption,
+                onJumpQuestion = viewModel::jumpToTimedQuestion,
+                onPlayTimedAudio = { idx, text -> viewModel.playTimedAudioWithLimit(idx, text) },
+                onSubmitExam = { viewModel.finishTimedObjectiveExam(timedOut = false) },
+                onRetry = { viewModel.startObjectiveExamSection(activeSection!!, useAiFresh = false, strictTimed = true) },
+                onClose = viewModel::closeObjectiveExam
+            )
+            return
+        }
         InteractiveAssessmentView(
-            title = "$selectedExam ${activeSection} • $selectedCefr",
+            title = if (isFullMock) "$selectedExam Full Mock • $selectedCefr" else "$selectedExam ${activeSection} • $selectedCefr",
             questions = objectiveQuestions,
             currentIndex = qIndex,
             selectedOptionIndex = selectedOpt,
@@ -117,15 +165,19 @@ fun ExamPrepScreen(
             comboStreak = 0,
             completed = finished,
             passThresholdPercent = 70,
-            earnedXp = 40,
-            earnedPlumes = if (correctCount * 100 / objectiveQuestions.size.coerceAtLeast(1) >= 75) 20 else 10,
+            earnedXp = if (isFullMock) 75 else 40,
+            earnedPlumes = if (isFullMock) {
+                if (correctCount * 100 / objectiveQuestions.size.coerceAtLeast(1) >= 70) 35 else 15
+            } else {
+                if (correctCount * 100 / objectiveQuestions.size.coerceAtLeast(1) >= 75) 20 else 10
+            },
             equippedHatId = profile.equippedHatId,
             equippedScarfStyle = profile.equippedScarfStyle,
             isPipSpeaking = isPipSpeaking,
             onSelectOption = viewModel::selectExamOption,
             onCheckAnswer = viewModel::checkExamOption,
             onNext = viewModel::nextExamQuestion,
-            onRetry = { viewModel.startObjectiveExamSection(activeSection!!, useAiFresh = false) },
+            onRetry = { viewModel.startObjectiveExamSection(activeSection!!, useAiFresh = false, strictTimed = false) },
             onClose = viewModel::closeObjectiveExam,
             onPlayAudio = onPlayFrench
         )
@@ -164,23 +216,31 @@ fun ExamPrepScreen(
 
     val filteredWriting = PracticeAndExamCatalog.writingPrompts.filter { it.exam == selectedExam }
     val filteredSpeaking = PracticeAndExamCatalog.speakingPrompts.filter { it.exam == selectedExam }
+    val reports = remember(
+        profile.readingScore,
+        profile.listeningScore,
+        profile.writingScore,
+        profile.speakingScore
+    ) {
+        PracticeAndExamCatalog.computeCertificationReports(profile)
+    }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 14.dp, end = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Column {
                 Text(
-                    text = "TEF & TCF Exam Prep",
+                    text = "TEF & TCF Certification Hub",
                     style = MaterialTheme.typography.headlineLarge,
                     color = BordeauxPrimary
                 )
                 Text(
-                    text = "Train all 4 official skills mapped to CEFR & NCLC bands",
+                    text = "Train all 4 official skills, track NCLC 1–12 & /699 projections, and sit mock exams",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -198,8 +258,8 @@ fun ExamPrepScreen(
                     ) { Text("TCF") }
                 }
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("B1", "B2", "C1").forEach { band ->
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf("B1", "B2", "C1")) { band ->
                         FilterChip(
                             selected = selectedCefr == band,
                             onClick = { viewModel.selectExamCefr(band) },
@@ -230,17 +290,92 @@ fun ExamPrepScreen(
             }
         }
 
+        // Certification Readiness & NCLC / TEF / TCF Converter
+        item {
+            CertificationReadinessCard(
+                selectedExam = selectedExam,
+                reports = reports
+            )
+        }
+
+        // Full Certification Mock Exam (Combined CE + CO)
+        item {
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = GoldSoftTint),
+                border = BorderStroke(1.5.dp, GoldTertiary),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = Color(0xFF634817))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Full $selectedExam Certification Mock ($selectedCefr)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color(0xFF634817)
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Complete 10 combined Reading (CE) & Audio Listening (CO) exam items to benchmark your $selectedCefr NCLC & /699 readiness (+75 XP).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = { viewModel.startObjectiveExamSection("FULL_MOCK", useAiFresh = false, strictTimed = true) },
+                            colors = ButtonDefaults.buttonColors(containerColor = BordeauxPrimary),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("start_full_mock_timed")
+                        ) {
+                            Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Timed Mock Exam", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.startObjectiveExamSection("FULL_MOCK", useAiFresh = false, strictTimed = false) },
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("start_full_mock_standard")
+                        ) {
+                            Text("Untimed")
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.startObjectiveExamSection("FULL_MOCK", useAiFresh = true, strictTimed = true) },
+                            enabled = !isLoadingAi,
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("start_full_mock_ai")
+                        ) {
+                            if (isLoadingAi) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("AI")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Section 1: CE Reading & Lexique
         item {
             ExamObjectiveSectionCard(
                 icon = Icons.AutoMirrored.Rounded.MenuBook,
                 badge = "$selectedExam • CE",
                 title = "Reading & Grammar (CE / Lexique)",
-                subtitle = "Authentic passages, connectors, and vocabulary precision.",
+                subtitle = "Authentic notices, editorials, connectors & structure tailored to $selectedCefr.",
                 currentScore = profile.readingScore.toInt(),
                 isLoadingAi = isLoadingAi,
-                onStartStandard = { viewModel.startObjectiveExamSection("CE", useAiFresh = false) },
-                onStartAiFresh = { viewModel.startObjectiveExamSection("CE", useAiFresh = true) },
+                onStartTimed = { viewModel.startObjectiveExamSection("CE", useAiFresh = false, strictTimed = true) },
+                onStartStandard = { viewModel.startObjectiveExamSection("CE", useAiFresh = false, strictTimed = false) },
+                onStartAiFresh = { viewModel.startObjectiveExamSection("CE", useAiFresh = true, strictTimed = false) },
                 testTagPrefix = "ce"
             )
         }
@@ -251,11 +386,12 @@ fun ExamPrepScreen(
                 icon = Icons.Rounded.Headphones,
                 badge = "$selectedExam • CO",
                 title = "Listening Comprehension with Audio (CO)",
-                subtitle = "Radio briefs, voicemails & debates with normal/slow replay.",
+                subtitle = "Radio briefs, voicemails & debates at $selectedCefr (max 2 replays in Timed Sim).",
                 currentScore = profile.listeningScore.toInt(),
                 isLoadingAi = isLoadingAi,
-                onStartStandard = { viewModel.startObjectiveExamSection("CO", useAiFresh = false) },
-                onStartAiFresh = { viewModel.startObjectiveExamSection("CO", useAiFresh = true) },
+                onStartTimed = { viewModel.startObjectiveExamSection("CO", useAiFresh = false, strictTimed = true) },
+                onStartStandard = { viewModel.startObjectiveExamSection("CO", useAiFresh = false, strictTimed = false) },
+                onStartAiFresh = { viewModel.startObjectiveExamSection("CO", useAiFresh = true, strictTimed = false) },
                 testTagPrefix = "co"
             )
         }
@@ -273,7 +409,7 @@ fun ExamPrepScreen(
                         Icon(Icons.Rounded.EditNote, contentDescription = null, tint = BordeauxPrimary)
                         Spacer(Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Written Expression with AI Scoring (EE)", style = MaterialTheme.typography.titleMedium)
+                            Text("Written Expression with AI Examiner (EE)", style = MaterialTheme.typography.titleMedium)
                             Text("Latest readiness: ${profile.writingScore}%", style = MaterialTheme.typography.bodySmall, color = SageDeep)
                         }
                     }
@@ -311,7 +447,7 @@ fun ExamPrepScreen(
                         Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, tint = SageDeep)
                         Spacer(Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Speaking Practice with AI Feedback (EO)", style = MaterialTheme.typography.titleMedium)
+                            Text("Speaking Practice with AI Examiner (EO)", style = MaterialTheme.typography.titleMedium)
                             Text("Latest readiness: ${profile.speakingScore}%", style = MaterialTheme.typography.bodySmall, color = SageDeep)
                         }
                     }
@@ -339,6 +475,127 @@ fun ExamPrepScreen(
 }
 
 @Composable
+private fun CertificationReadinessCard(
+    selectedExam: String,
+    reports: List<CertificationSectionReport>
+) {
+    var showGuide by remember { mutableStateOf(false) }
+    val minNclc = reports.minOfOrNull { it.nclc } ?: 1
+    val avgTef = reports.map { it.tefScoreOutOf699 }.average().toInt()
+
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "$selectedExam Readiness & NCLC Tracker",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = BordeauxPrimary
+                    )
+                    Text(
+                        text = "Minimum across 4 skills determines certification NCLC",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Surface(color = SageSoftTint, shape = RoundedCornerShape(50)) {
+                    Text(
+                        text = if (minNclc <= 1 && reports.all { it.scorePercent == 0 }) "Start Exams" else "NCLC $minNclc",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = SageDeep,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            reports.forEach { r ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(r.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(
+                        text = "${r.cefr} (NCLC ${r.nclc}) • ${if (selectedExam == "TEF") "${r.tefScoreOutOf699}/699" else r.tcfScoreText}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = BordeauxPrimary
+                    )
+                }
+            }
+
+            Text(
+                text = "Projected avg TEF band: $avgTef / 699",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            PracticeAndExamCatalog.officialBenchmarks.forEach { bench ->
+                val met = minNclc >= bench.requiredNclc && reports.all { it.scorePercent > 0 }
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (met) SageSoftTint.copy(alpha = 0.7f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (met) Icons.Rounded.Verified else Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = if (met) SuccessSage else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(bench.title, style = MaterialTheme.typography.labelLarge)
+                            Text(bench.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+
+            OutlinedButton(
+                onClick = { showGuide = !showGuide },
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+            ) {
+                Icon(
+                    imageVector = if (showGuide) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(if (showGuide) "Hide Official Scoring Guide" else "View Official TEF & TCF Format Guide")
+            }
+
+            AnimatedVisibility(visible = showGuide) {
+                Surface(
+                    color = BordeauxSoftTint.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Official Score & Format Conversion", style = MaterialTheme.typography.titleSmall, color = BordeauxPrimary)
+                        Text("• NCLC 5–6 (B1): ~300–399/699 — Naturalization & skilled worker base", style = MaterialTheme.typography.bodySmall)
+                        Text("• NCLC 7–8 (B2): ~400–499/699 — Canada Express Entry target (EE/EO ≥10/20 on TCF)", style = MaterialTheme.typography.bodySmall)
+                        Text("• NCLC 9–12 (C1–C2): ~500–699/699 — University DAP & top bilingual bonus", style = MaterialTheme.typography.bodySmall)
+                        Text("• Tip: Never leave blanks on CE or CO—there is zero negative marking!", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ExamObjectiveSectionCard(
     icon: ImageVector,
     badge: String,
@@ -346,6 +603,7 @@ private fun ExamObjectiveSectionCard(
     subtitle: String,
     currentScore: Int,
     isLoadingAi: Boolean,
+    onStartTimed: () -> Unit,
     onStartStandard: () -> Unit,
     onStartAiFresh: () -> Unit,
     testTagPrefix: String
@@ -377,14 +635,24 @@ private fun ExamObjectiveSectionCard(
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
-                    onClick = onStartStandard,
+                    onClick = onStartTimed,
                     colors = ButtonDefaults.buttonColors(containerColor = BordeauxPrimary),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
+                        .testTag("start_${testTagPrefix}_timed")
+                ) {
+                    Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Timed Sim", maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onStartStandard,
+                    modifier = Modifier
+                        .height(48.dp)
                         .testTag("start_${testTagPrefix}_standard")
                 ) {
-                    Text("Practice Set")
+                    Text("Practice")
                 }
                 OutlinedButton(
                     onClick = onStartAiFresh,
@@ -395,7 +663,7 @@ private fun ExamObjectiveSectionCard(
                 ) {
                     Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("New AI Set")
+                    Text("AI")
                 }
             }
         }
@@ -417,10 +685,38 @@ private fun WritingExamStudio(
     var draft by remember { mutableStateOf("") }
     val wordCount = remember(draft) { draft.trim().split(Regex("\\s+")).count { it.isNotBlank() } }
 
+    var strictClockActive by remember(task.id) { mutableStateOf(false) }
+    var remainingSecs by remember(task.id) { mutableIntStateOf(task.suggestedMinutes * 60) }
+    var timeExpired by remember(task.id) { mutableStateOf(false) }
+
+    LaunchedEffect(strictClockActive, eval) {
+        if (!strictClockActive || eval != null) return@LaunchedEffect
+        while (remainingSecs > 0 && strictClockActive && eval == null) {
+            delay(1000L)
+            remainingSecs -= 1
+            if (remainingSecs == 0) {
+                timeExpired = true
+                strictClockActive = false
+                if (draft.trim().length >= 20 && !isGrading) {
+                    viewModel.gradeWritingTask(task, draft)
+                }
+            }
+        }
+    }
+
+    val minsLeft = remainingSecs / 60
+    val secsLeft = remainingSecs % 60
+    val clockColor = when {
+        timeExpired || remainingSecs <= 60 -> ErrorCrimson
+        remainingSecs <= 180 -> GoldTertiary
+        else -> BordeauxPrimary
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -441,6 +737,45 @@ private fun WritingExamStudio(
             )
         }
 
+        // Strict Timed Writing Bar
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = clockColor.copy(alpha = 0.1f),
+            border = BorderStroke(1.dp, clockColor.copy(alpha = 0.6f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Rounded.Timer, contentDescription = null, tint = clockColor)
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = if (timeExpired) "Time Expired!" else "Exam Clock: %02d:%02d".format(minsLeft, secsLeft),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = clockColor
+                        )
+                        Text(
+                            text = if (strictClockActive) "Auto-submits at 00:00" else "Enable strict ${task.suggestedMinutes}-min timer",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Switch(
+                    checked = strictClockActive,
+                    enabled = !timeExpired && eval == null,
+                    onCheckedChange = { enabled ->
+                        if (enabled && remainingSecs == 0) remainingSecs = task.suggestedMinutes * 60
+                        strictClockActive = enabled
+                    }
+                )
+            }
+        }
+
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = GoldSoftTint),
@@ -450,7 +785,7 @@ private fun WritingExamStudio(
                 Text(task.instructions, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Target: ${task.cefrTarget} • Recommended minimum ${task.minWords} words",
+                    "Target: ${task.cefrTarget} • Recommended minimum ${task.minWords} words (~${task.suggestedMinutes} min)",
                     style = MaterialTheme.typography.labelMedium,
                     color = Color(0xFF634817)
                 )
@@ -459,8 +794,9 @@ private fun WritingExamStudio(
 
         OutlinedTextField(
             value = draft,
-            onValueChange = { draft = it },
-            label = { Text("Compose your French response ($wordCount words)") },
+            onValueChange = { if (!timeExpired) draft = it },
+            enabled = !timeExpired,
+            label = { Text("Compose your French response ($wordCount / ${task.minWords} words)") },
             minLines = 7,
             modifier = Modifier
                 .fillMaxWidth()
@@ -494,6 +830,8 @@ private fun WritingExamStudio(
         AnimatedVisibility(visible = eval != null) {
             eval?.let { RubricEvaluationCard(eval = it) }
         }
+
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -516,6 +854,35 @@ private fun SpeakingExamStudio(
     val isGrading by viewModel.isGradingSpeaking.collectAsStateWithLifecycle()
     val errorMsg by viewModel.errorMessage.collectAsStateWithLifecycle()
 
+    // Official 2-phase Oral Timer: 60s Prep -> Speaking Countdown
+    var strictOralClock by remember(task.id) { mutableStateOf(false) }
+    var inPrepPhase by remember(task.id) { mutableStateOf(true) }
+    var remainingSecs by remember(task.id) { mutableIntStateOf(60) }
+    var oralTimeUp by remember(task.id) { mutableStateOf(false) }
+
+    LaunchedEffect(strictOralClock, inPrepPhase, eval) {
+        if (!strictOralClock || eval != null) return@LaunchedEffect
+        while (remainingSecs > 0 && strictOralClock && eval == null) {
+            delay(1000L)
+            remainingSecs -= 1
+            if (remainingSecs == 0) {
+                if (inPrepPhase) {
+                    inPrepPhase = false
+                    remainingSecs = task.suggestedMinutes * 60
+                } else {
+                    oralTimeUp = true
+                    strictOralClock = false
+                }
+            }
+        }
+    }
+
+    val clockColor = when {
+        oralTimeUp || (!inPrepPhase && remainingSecs <= 30) -> ErrorCrimson
+        inPrepPhase -> GoldTertiary
+        else -> SageDeep
+    }
+
     val permLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -526,6 +893,7 @@ private fun SpeakingExamStudio(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -551,6 +919,48 @@ private fun SpeakingExamStudio(
             )
         }
 
+        // Strict Oral Exam Clock (Prep -> Speaking)
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = clockColor.copy(alpha = 0.1f),
+            border = BorderStroke(1.dp, clockColor.copy(alpha = 0.6f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Rounded.Timer, contentDescription = null, tint = clockColor)
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = when {
+                                oralTimeUp -> "Speaking Time Complete"
+                                inPrepPhase -> "Prep Timer: %02d:%02d".format(remainingSecs / 60, remainingSecs % 60)
+                                else -> "Speaking Clock: %02d:%02d".format(remainingSecs / 60, remainingSecs % 60)
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            color = clockColor
+                        )
+                        Text(
+                            text = if (strictOralClock) {
+                                if (inPrepPhase) "Plan notes before recording starts" else "Official response window active"
+                            } else "Enable 1m prep + ${task.suggestedMinutes}m oral clock",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Switch(
+                    checked = strictOralClock,
+                    enabled = !oralTimeUp && eval == null,
+                    onCheckedChange = { strictOralClock = it }
+                )
+            }
+        }
+
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = SageSoftTint),
@@ -566,6 +976,10 @@ private fun SpeakingExamStudio(
 
         Button(
             onClick = {
+                if (strictOralClock && inPrepPhase) {
+                    inPrepPhase = false
+                    remainingSecs = task.suggestedMinutes * 60
+                }
                 val hasPerm = ContextCompat.checkSelfPermission(
                     context,
                     Manifest.permission.RECORD_AUDIO
@@ -633,6 +1047,8 @@ private fun SpeakingExamStudio(
                 }
             }
         }
+
+        Spacer(Modifier.height(24.dp))
     }
 }
 

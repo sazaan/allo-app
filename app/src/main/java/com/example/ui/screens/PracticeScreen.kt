@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mic
@@ -82,16 +83,20 @@ import com.example.ui.theme.GoldTertiary
 import com.example.ui.theme.SageDeep
 import com.example.ui.theme.SageSoftTint
 import com.example.ui.theme.SuccessSage
+import com.example.ui.viewmodel.PipChatViewModel
 import com.example.ui.viewmodel.PracticeAndExamViewModel
 
 @Composable
 fun PracticeScreen(
     viewModel: PracticeAndExamViewModel,
+    pipChatViewModel: PipChatViewModel,
     profile: LearnerProfile,
     isListening: Boolean,
     isPipSpeaking: Boolean,
+    partialTranscript: String,
     audioError: String?,
-    onPlayFrench: (String, Boolean) -> Unit
+    onPlayFrench: (String, Boolean) -> Unit,
+    onCaptureFrench: ((String) -> Unit) -> Unit = {}
 ) {
     val quizState by viewModel.quizState.collectAsStateWithLifecycle()
     val isLoadingQuiz by viewModel.isLoadingQuiz.collectAsStateWithLifecycle()
@@ -108,7 +113,7 @@ fun PracticeScreen(
             selectedOptionIndex = q.selectedOption,
             answerChecked = q.checked,
             correctCount = q.correctCount,
-            comboStreak = 0,
+            comboStreak = q.comboStreak,
             completed = q.finished,
             passThresholdPercent = 75,
             earnedXp = 20 + q.correctCount * 5,
@@ -116,12 +121,16 @@ fun PracticeScreen(
             equippedHatId = profile.equippedHatId,
             equippedScarfStyle = profile.equippedScarfStyle,
             isPipSpeaking = isPipSpeaking,
+            isListening = isListening,
+            partialTranscript = partialTranscript,
             onSelectOption = viewModel::selectQuizOption,
             onCheckAnswer = viewModel::checkQuizAnswer,
+            onSubmitInteractive = viewModel::submitQuizInteractiveOutcome,
             onNext = viewModel::nextQuizQuestion,
             onRetry = { viewModel.startCuratedQuiz(q.topic, q.cefr) },
             onClose = viewModel::closeQuiz,
-            onPlayAudio = onPlayFrench
+            onPlayAudio = onPlayFrench,
+            onCaptureSpeech = onCaptureFrench
         )
         return
     }
@@ -140,15 +149,48 @@ fun PracticeScreen(
         return
     }
 
-    var subTab by remember { mutableIntStateOf(0) } // 0 = Quizzes, 1 = Pronunciation Guides
+    var subTab by remember { mutableIntStateOf(0) } // 0 = Pip Chat, 1 = Quizzes, 2 = Pronunciation
     var selectedTopic by remember { mutableStateOf(PracticeAndExamCatalog.quizTopics.first()) }
     var selectedCefr by remember { mutableStateOf("A2") }
+
+    if (subTab == 0) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            Column(modifier = Modifier.padding(start = 18.dp, top = 14.dp, end = 18.dp, bottom = 10.dp)) {
+                Text(
+                    text = "Practice Studio",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = BordeauxPrimary
+                )
+                Text(
+                    text = "Free-form French conversation with Pip, quizzes & pronunciation",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                PracticeStudioTabBar(subTab = subTab, onSelect = { subTab = it })
+            }
+            PipConversationView(
+                viewModel = pipChatViewModel,
+                profile = profile,
+                isListening = isListening,
+                isPipSpeaking = isPipSpeaking,
+                partialTranscript = partialTranscript,
+                audioError = audioError,
+                onPlayFrench = onPlayFrench
+            )
+        }
+        return
+    }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 14.dp, end = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -159,29 +201,12 @@ fun PracticeScreen(
                     color = BordeauxPrimary
                 )
                 Text(
-                    text = "Interactive quizzes & French audio pronunciation guides",
+                    text = "Free-form French conversation with Pip, quizzes & pronunciation",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(Modifier.height(12.dp))
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = subTab == 0,
-                        onClick = { subTab = 0 },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2),
-                        icon = { Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                    ) {
-                        Text("Quizzes")
-                    }
-                    SegmentedButton(
-                        selected = subTab == 1,
-                        onClick = { subTab = 1 },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2),
-                        icon = { Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                    ) {
-                        Text("Pronunciation")
-                    }
-                }
+                Spacer(Modifier.height(10.dp))
+                PracticeStudioTabBar(subTab = subTab, onSelect = { subTab = it })
             }
         }
 
@@ -211,7 +236,7 @@ fun PracticeScreen(
             }
         }
 
-        if (subTab == 0) {
+        if (subTab == 1) {
             item {
                 Card(
                     shape = RoundedCornerShape(22.dp),
@@ -316,6 +341,42 @@ fun PracticeScreen(
                     onOpen = { viewModel.openPronunciationGuide(guide) }
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun PracticeStudioTabBar(
+    subTab: Int,
+    onSelect: (Int) -> Unit
+) {
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        SegmentedButton(
+            selected = subTab == 0,
+            onClick = { onSelect(0) },
+            shape = SegmentedButtonDefaults.itemShape(0, 3),
+            icon = { Icon(Icons.Rounded.ChatBubble, contentDescription = null, modifier = Modifier.size(17.dp)) },
+            modifier = Modifier.testTag("practice_tab_pip_chat")
+        ) {
+            Text("Pip Chat", maxLines = 1)
+        }
+        SegmentedButton(
+            selected = subTab == 1,
+            onClick = { onSelect(1) },
+            shape = SegmentedButtonDefaults.itemShape(1, 3),
+            icon = { Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(17.dp)) },
+            modifier = Modifier.testTag("practice_tab_quizzes")
+        ) {
+            Text("Quizzes", maxLines = 1)
+        }
+        SegmentedButton(
+            selected = subTab == 2,
+            onClick = { onSelect(2) },
+            shape = SegmentedButtonDefaults.itemShape(2, 3),
+            icon = { Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, modifier = Modifier.size(17.dp)) },
+            modifier = Modifier.testTag("practice_tab_audio")
+        ) {
+            Text("Audio", maxLines = 1)
         }
     }
 }
@@ -544,5 +605,7 @@ private fun PronunciationGuideDetailView(
                 }
             }
         }
+
+        Spacer(Modifier.height(24.dp))
     }
 }

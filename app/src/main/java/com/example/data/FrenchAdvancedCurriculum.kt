@@ -9,156 +9,13 @@ import com.example.model.StudyCard
 
 object FrenchAdvancedCurriculum {
 
-    val b1Units: List<CurriculumUnit> = listOf(
-        CurriculumUnit(
-            id = "b1_u1",
-            cefr = CefrLevel.B1,
-            orderInLevel = 1,
-            title = "Unit 5 • Pronouns, Future & Work",
-            description = "Avoid repetition with le/la/lui/y/en, speak in the simple future, and ace interviews.",
-            trophyTitle = "B1 Professional Fluency Trophy",
-            lessons = listOf(
-                CurriculumLesson(
-                    id = "b1_u1_l1",
-                    unitId = "b1_u1",
-                    cefr = CefrLevel.B1,
-                    orderInUnit = 1,
-                    title = "Object Pronouns (COD, COI, Y, EN)",
-                    subtitle = "Je lui parle, j'y vais, j'en veux",
-                    xpReward = 55,
-                    plumeReward = 20,
-                    studyCards = listOf(
-                        StudyCard("Je lui ai envoyé le dossier ce matin.", "I sent him/her the file this morning.", "/ʒə lɥi ɛ ɑ̃.vwa.je/", "Lui replaces 'à + person' (COI); leur is for plural people."),
-                        StudyCard("Tu vas à Paris ? Oui, j'y vais demain.", "Going to Paris? Yes, I'm going there tomorrow.", "/ʒi vɛ də.mɛ̃/", "Y replaces places (à/dans/en + place) or 'à + thing'."),
-                        StudyCard("Du café ? Oui, j'en prends volontiers.", "Coffee? Yes, I'll gladly have some.", "/ʒɑ̃ pʁɑ̃ vɔ.lɔ̃.tje/", "En replaces 'de + noun' or quantities."),
-                        StudyCard("Je les ai déjà lus.", "I have already read them.", "/ʒə le.z‿ɛ de.ʒa ly/", "In passé composé with avoir, COD before the verb triggers agreement (lus).")
-                    ),
-                    testQuestions = listOf(
-                        AssessmentQuestion("b1_u1_l1_q1", QuestionKind.FILL_BLANK, "Replace 'à mon collègue': « Je ___ téléphone tout de suite. »", null, listOf("lui", "le", "y", "en"), 0, "Téléphoner À quelqu'un → indirect object pronoun lui."),
-                        AssessmentQuestion("b1_u1_l1_q2", QuestionKind.FILL_BLANK, "Replace 'à Lyon': « Tu habites à Lyon ? Oui, j'___ habite depuis 3 ans. »", null, listOf("y", "en", "lui", "le"), 0, "Y replaces a location introduced by à."),
-                        AssessmentQuestion("b1_u1_l1_q3", QuestionKind.LISTENING_CHOICE, "Listen and choose the meaning:", "Des croissants ? J'en ai acheté quatre.", listOf("Croissants? I bought four of them.", "I gave them to four friends.", "I'm going there at four.", "I forgot the croissants."), 0, "En replaces 'of them' when a quantity is specified."),
-                        AssessmentQuestion("b1_u1_l1_q4", QuestionKind.MULTIPLE_CHOICE, "Which sentence has correct COD agreement?", null, listOf("La lettre ? Je l'ai écrite hier.", "La lettre ? Je l'ai écrit hier.", "La lettre ? Je lui ai écrite.", "La lettre ? J'en ai écrite."), 0, "l' refers to la lettre (fem. sing.) before avoir → écrite."),
-                        AssessmentQuestion("b1_u1_l1_q5", QuestionKind.MULTIPLE_CHOICE, "Which pronoun replaces 'de ce projet' in 'Nous parlons de ce projet'?", null, listOf("en (Nous en parlons)", "y (Nous y parlons)", "lui (Nous lui parlons)", "le (Nous le parlons)"), 0, "Parler DE quelque chose → en.")
-                    )
-                ),
-                CurriculumLesson(
-                    id = "b1_u1_l2",
-                    unitId = "b1_u1",
-                    cefr = CefrLevel.B1,
-                    orderInUnit = 2,
-                    title = "Simple Future & Hypotheses",
-                    subtitle = "Si + présent → futur simple",
-                    xpReward = 55,
-                    plumeReward = 20,
-                    studyCards = listOf(
-                        StudyCard("Si tu viens à Montréal, nous irons au Vieux-Port.", "If you come to Montreal, we will go to the Old Port.", "/nu.z‿i.ʁɔ̃/", "Never put futur simple right after 'si' for real conditions! Use Si + présent → futur."),
-                        StudyCard("L'année prochaine, je parlerai couramment.", "Next year, I will speak fluently.", "/ʒə paʁ.lə.ʁe ku.ʁa.mɑ̃/", "Future stem + -ai, -as, -a, -ons, -ez, -ont."),
-                        StudyCard("Ce sera prêt dès lundi.", "It will be ready as early as Monday.", "/sə sə.ʁa pʁɛ/", "Key irregular stems: être → ser-, avoir → aur-, faire → fer-, pouvoir → pourr-.")
-                    ),
-                    testQuestions = listOf(
-                        AssessmentQuestion("b1_u1_l2_q1", QuestionKind.FILL_BLANK, "Complete the conditional hypothesis: « S'il fait beau, nous ___ une randonnée. »", null, listOf("ferons", "faisons", "ferions", "avons fait"), 0, "Si + present → futur simple (nous ferons)."),
-                        AssessmentQuestion("b1_u1_l2_q2", QuestionKind.MULTIPLE_CHOICE, "Which future sentence is grammatically accurate?", null, listOf("Si j'ai le temps, je t'appellerai.", "Si j'aurai le temps, je t'appellerai.", "Si j'ai le temps, je t'appelais.", "Si j'avais le temps, je t'appellerai."), 0, "Use present after Si when the result is in futur simple."),
-                        AssessmentQuestion("b1_u1_l2_q3", QuestionKind.LISTENING_CHOICE, "Listen to the forecast:", "Il pleuvra demain matin, mais le soleil reviendra.", listOf("It will rain tomorrow morning, but the sun will return.", "It rained yesterday morning.", "It would rain if we stayed.", "It is snowing right now."), 0, "Pleuvra (pleuvoir) and reviendra (revenir) are in the future."),
-                        AssessmentQuestion("b1_u1_l2_q4", QuestionKind.FILL_BLANK, "Irregular future of savoir: « Bientôt, vous ___ tout. »", null, listOf("saurez", "saverez", "serez", "ferez"), 0, "Savoir → saur- → vous saurez.")
-                    )
-                ),
-                CurriculumLesson(
-                    id = "b1_u1_l3",
-                    unitId = "b1_u1",
-                    cefr = CefrLevel.B1,
-                    orderInUnit = 3,
-                    title = "Workplace & TEF/TCF Roleplay",
-                    subtitle = "Entretien, compétences & politesse pro",
-                    xpReward = 60,
-                    plumeReward = 22,
-                    studyCards = listOf(
-                        StudyCard("Je souhaiterais postuler à ce poste.", "I would like to apply for this position.", "/ʒə swɛ.tə.ʁɛ pɔs.ty.le/", "Souhaiterais is ideal for cover letters and TEF Section B."),
-                        StudyCard("J'ai acquis cinq ans d'expérience en gestion.", "I gained five years of experience in management.", "/ʒɛ a.ki/", "Acquérir → acquis; great formal vocabulary for interviews."),
-                        StudyCard("Pourriez-vous me préciser les horaires ?", "Could you clarify the schedule for me?", "/pu.ʁje vu mə pʁe.zi.ze/", "Conditional Pourriez-vous sounds courteous and natural.")
-                    ),
-                    testQuestions = listOf(
-                        AssessmentQuestion("b1_u1_l3_q1", QuestionKind.MULTIPLE_CHOICE, "Which opening is best for a formal job email?", null, listOf("Je souhaiterais vous proposer ma candidature.", "Salut, je veux le job !", "Donnez-moi un entretien.", "C'est combien le salaire ?"), 0, "Souhaiterais + proposer ma candidature is polished B1+ French."),
-                        AssessmentQuestion("b1_u1_l3_q2", QuestionKind.LISTENING_CHOICE, "Listen to the interview response:", "J'ai travaillé en équipe pendant quatre ans.", listOf("I worked in a team for four years.", "I prefer working alone.", "I will start next Monday.", "I don't have any experience."), 0, "Travailler en équipe = teamwork."),
-                        AssessmentQuestion("b1_u1_l3_q3", QuestionKind.FILL_BLANK, "Polite request: « ___ -vous me rappeler demain ? »", null, listOf("Pourriez", "Pouvez", "Peux", "Pourra"), 0, "Pourriez-vous is the polite conditional form."),
-                        AssessmentQuestion("b1_u1_l3_q4", QuestionKind.MULTIPLE_CHOICE, "What does « mettre en valeur » mean on a CV?", null, listOf("To highlight / showcase", "To cancel", "To postpone", "To pay back"), 0, "Mettre en valeur = to showcase skills or strengths.")
-                    )
-                )
-            ),
-            revisionTestQuestions = listOf(
-                AssessmentQuestion("b1_u1_rev_1", QuestionKind.FILL_BLANK, "Complete with pronouns: « Mes parents ? Je ___ écris souvent et je ___ rends visite. »", null, listOf("leur / leur", "les / les", "lui / y", "en / leur"), 0, "Écrire À quelqu'un and rendre visite À quelqu'un both take leur (plural)."),
-                AssessmentQuestion("b1_u1_rev_2", QuestionKind.MULTIPLE_CHOICE, "Choose the right conditional chain:", null, listOf("Si nous partons tôt, nous arriverons à l'heure.", "Si nous partirons tôt, nous arriverons à l'heure.", "Si nous partions tôt, nous arriverons.", "Si nous partons tôt, nous arrivions."), 0, "Si + présent → futur simple."),
-                AssessmentQuestion("b1_u1_rev_3", QuestionKind.LISTENING_CHOICE, "Listen carefully:", "Tu as du thé ? Oui, j'en ai rapporté du Japon.", listOf("Do you have tea? Yes, I brought some back from Japan.", "Are you going to Japan? Yes, tomorrow.", "Did you call him? Yes, yesterday.", "I wrote the report."), 0, "En replaces 'du thé'."),
-                AssessmentQuestion("b1_u1_rev_4", QuestionKind.FILL_BLANK, "Complete: « Les clés ? Oui, je ___ ai posées sur la table. »", null, listOf("les", "leur", "en", "y"), 0, "Poser quelque chose → direct object les (with fem. plural agreement posées)."),
-                AssessmentQuestion("b1_u1_rev_5", QuestionKind.MULTIPLE_CHOICE, "Best polite question in a TEF speaking role-play:", null, listOf("Pourriez-vous m'indiquer les conditions d'inscription ?", "Dis-moi les conditions.", "Tu me donnes les papiers ?", "Je sais pas."), 0, "Pourriez-vous m'indiquer is ideal for TEF Section B/A.")
-            )
-        ),
-        CurriculumUnit(
-            id = "b1_u2",
-            cefr = CefrLevel.B1,
-            orderInLevel = 2,
-            title = "Unit 6 • Opinions & Subjunctive Intro",
-            description = "Structure persuasive arguments and unlock essential subjunctive triggers.",
-            trophyTitle = "B1 Salon Debater Trophy",
-            lessons = listOf(
-                CurriculumLesson(
-                    id = "b1_u2_l1",
-                    unitId = "b1_u2",
-                    cefr = CefrLevel.B1,
-                    orderInUnit = 1,
-                    title = "Discourse Connectors",
-                    subtitle = "Cependant, en revanche, grâce à",
-                    xpReward = 60,
-                    plumeReward = 22,
-                    studyCards = listOf(
-                        StudyCard("Le télétravail fait gagner du temps ; cependant, il peut isoler.", "Remote work saves time; however, it can isolate.", "/sə.pɑ̃.dɑ̃/", "Cependant / toutefois = however (ideal for TEF/TCF writing)."),
-                        StudyCard("Grâce à cette initiative, la ville respire mieux.", "Thanks to this initiative, the city breathes better.", "/ɡʁɑs a/", "Grâce à = positive cause; à cause de = negative cause."),
-                        StudyCard("D'une part... d'autre part...", "On one hand... on the other hand...", "/dyn paʁ... dotʁ paʁ/", "Essential structure for balanced opinion essays.")
-                    ),
-                    testQuestions = listOf(
-                        AssessmentQuestion("b1_u2_l1_q1", QuestionKind.FILL_BLANK, "Positive cause: « ___ votre aide, nous avons réussi ! »", null, listOf("Grâce à", "À cause de", "Malgré", "Cependant"), 0, "Use grâce à for positive outcomes."),
-                        AssessmentQuestion("b1_u2_l1_q2", QuestionKind.MULTIPLE_CHOICE, "Which connector introduces a contrast similar to 'however'?", null, listOf("Cependant", "Donc", "Puisque", "C'est pourquoi"), 0, "Cependant / toutefois / en revanche introduce contrast."),
-                        AssessmentQuestion("b1_u2_l1_q3", QuestionKind.LISTENING_CHOICE, "Listen to the argument:", "Malgré la pluie, l'événement a attiré beaucoup de monde.", listOf("Despite the rain, the event drew many people.", "Because of the rain, it was cancelled.", "Thanks to the sun, everyone came.", "Therefore we stayed inside."), 0, "Malgré + noun = despite."),
-                        AssessmentQuestion("b1_u2_l1_q4", QuestionKind.FILL_BLANK, "Negative cause: « Le vol a été retardé ___ brouillard. »", null, listOf("à cause du", "grâce au", "en revanche du", "pour"), 0, "À cause de + le = à cause du.")
-                    )
-                ),
-                CurriculumLesson(
-                    id = "b1_u2_l2",
-                    unitId = "b1_u2",
-                    cefr = CefrLevel.B1,
-                    orderInUnit = 2,
-                    title = "Essential Subjunctive",
-                    subtitle = "Il faut que, je veux que & irregulars",
-                    xpReward = 65,
-                    plumeReward = 24,
-                    studyCards = listOf(
-                        StudyCard("Il faut que tu fasses attention.", "You must be careful.", "/il fo kə ty fas/", "Necessity with a specific subject (Il faut que...) triggers the subjunctive!"),
-                        StudyCard("Je suis ravi(e) que vous soyez là.", "I am delighted that you are here.", "/kə vu swa.je la/", "Être subjunctive: que je sois, que nous soyons, que vous soyez."),
-                        StudyCard("Bien qu'il ait peu de temps, il nous aide.", "Although he has little time, he helps us.", "/bjɛ̃ kil ɛ/", "Bien que always requires the subjunctive!")
-                    ),
-                    testQuestions = listOf(
-                        AssessmentQuestion("b1_u2_l2_q1", QuestionKind.FILL_BLANK, "Complete with subjunctive: « Il faut que nous ___ à l'heure. » (être)", null, listOf("soyons", "sommes", "serons", "étions"), 0, "Il faut que + subjunctive of être → soyons."),
-                        AssessmentQuestion("b1_u2_l2_q2", QuestionKind.FILL_BLANK, "Complete: « Bien qu'il ___ difficile, ce projet est passionnant. » (être)", null, listOf("soit", "est", "sera", "était"), 0, "Bien que always triggers the subjunctive → soit."),
-                        AssessmentQuestion("b1_u2_l2_q3", QuestionKind.LISTENING_CHOICE, "Listen and choose the meaning:", "Je voudrais que vous veniez demain.", listOf("I would like you to come tomorrow.", "I know you came yesterday.", "I think you will come.", "You came with us."), 0, "Vouloir que triggers the subjunctive (veniez)."),
-                        AssessmentQuestion("b1_u2_l2_q4", QuestionKind.MULTIPLE_CHOICE, "Which expression does NOT normally trigger the subjunctive in affirmative statements?", null, listOf("Je pense que...", "Il faut que...", "Bien que...", "Je crains que..."), 0, "Affirmative 'Je pense que' takes the indicative; negative 'Je ne pense pas que' takes the subjunctive!")
-                    )
-                )
-            ),
-            revisionTestQuestions = listOf(
-                AssessmentQuestion("b1_u2_rev_1", QuestionKind.FILL_BLANK, "Complete: « ___ ses efforts, il n'a pas encore fini. » (Despite)", null, listOf("Malgré", "Grâce à", "Donc", "Puisque"), 0, "Malgré + noun = despite."),
-                AssessmentQuestion("b1_u2_rev_2", QuestionKind.FILL_BLANK, "Complete: « Il est essentiel que tu ___ ce rapport. » (faire)", null, listOf("fasses", "fais", "feras", "as fait"), 0, "Il est essentiel que → subjunctive (fasses)."),
-                AssessmentQuestion("b1_u2_rev_3", QuestionKind.LISTENING_CHOICE, "Listen to the connector:", "Le loyer est élevé ; en revanche, le quartier est très calme.", listOf("The rent is high; on the other hand, the neighborhood is very quiet.", "The rent is high because the neighborhood is noisy.", "Thanks to the rent, we moved.", "Although it is quiet, it is small."), 0, "En revanche balances a drawback with an advantage."),
-                AssessmentQuestion("b1_u2_rev_4", QuestionKind.MULTIPLE_CHOICE, "Choose the correct subjunctive of avoir: « Je doute qu'elle ___ raison. »", null, listOf("ait", "a", "aura", "avait"), 0, "Douter que + subjunctive of avoir → qu'elle ait.")
-            )
-        )
-    )
-
     val b2Units: List<CurriculumUnit> = listOf(
         CurriculumUnit(
             id = "b2_u1",
             cefr = CefrLevel.B2,
             orderInLevel = 1,
-            title = "Unit 7 • B2 Debate, Conditionals & Media",
-            description = "Master hypothetical regret, advanced subjunctive nuance, and NCLC 7–9 argumentation.",
+            title = "Unit 10 • Conditionals, Double Pronouns & Register (NCLC 7)",
+            description = "Command 3rd conditionals, formal conjunctions, passive voice & double pronouns.",
             trophyTitle = "NCLC 7+ Diplomat Trophy",
             lessons = listOf(
                 CurriculumLesson(
@@ -173,7 +30,8 @@ object FrenchAdvancedCurriculum {
                     studyCards = listOf(
                         StudyCard("Si j'avais su, je serais venu plus tôt.", "If I had known, I would have come earlier.", "/si ʒa.vɛ sy ʒə sə.ʁɛ və.ny/", "3rd conditional: Si + plus-que-parfait → conditionnel passé."),
                         StudyCard("Vous auriez dû vérifier la date limite.", "You should have checked the deadline.", "/vu.z‿o.ʁje dy/", "Aurais/auriez dû + infinitive = should have."),
-                        StudyCard("À votre place, j'aurais accepté cette offre.", "In your shoes, I would have accepted that offer.", "/a vɔtʁ plas/", "Polite hypothetical advice using past conditional.")
+                        StudyCard("À votre place, j'aurais accepté cette offre.", "In your shoes, I would have accepted that offer.", "/a vɔtʁ plas/", "Polite hypothetical advice using past conditional."),
+                        StudyCard("Au cas où il y aurait un retard, prévenez-moi.", "In case there is a delay, let me know.", "/o ka u/", "Au cas où ALWAYS takes the conditional!")
                     ),
                     testQuestions = listOf(
                         AssessmentQuestion("b2_u1_l1_q1", QuestionKind.FILL_BLANK, "Complete: « S'il ___ plus tôt, il n'aurait pas raté le train. » (partir)", null, listOf("était parti", "partait", "est parti", "partira"), 0, "Si + plus-que-parfait (était parti) pairs with conditionnel passé."),
@@ -192,9 +50,10 @@ object FrenchAdvancedCurriculum {
                     xpReward = 70,
                     plumeReward = 26,
                     studyCards = listOf(
-                        StudyCard("À moins qu'il ne pleuve, la conférence aura lieu dehors.", "Unless it rains, the conference will take place outside.", "/a mwɛ̃ kil nə pløv/", "À moins que takes the subjunctive (and often formal 'ne explétif')."),
+                        StudyCard("À moins qu'il ne pleuve, la conférence aura lieu dehors.", "Unless it rains, the conference will take place outside.", "/a mwɛ̃ kil nə pløv/", "À moins que takes the subjunctive (and optional formal 'ne explétif')."),
                         StudyCard("Afin de réduire les coûts, l'entreprise innove.", "In order to reduce costs, the company innovates.", "/a.fɛ̃ də/", "Same subject → afin de + infinitive; different subject → afin que + subjunctive."),
-                        StudyCard("Il va sans dire que cette réforme suscite le débat.", "It goes without saying that this reform sparks debate.", "/il va sɑ̃ diʁ/", "High-value B2/C1 opening phrase for TEF Section B essays.")
+                        StudyCard("Il va sans dire que cette réforme suscite le débat.", "It goes without saying that this reform sparks debate.", "/il va sɑ̃ diʁ/", "High-value B2/C1 opening phrase for TEF Section B essays."),
+                        StudyCard("Bien que + subjonctif ≠ Malgré + nom", "Although (clause) vs Despite (noun)", "/bjɛ̃ kə/ • /mal.ɡʁe/", "Never write 'malgré que' in TEF/TCF exams—use bien que / quoique!")
                     ),
                     testQuestions = listOf(
                         AssessmentQuestion("b2_u1_l2_q1", QuestionKind.FILL_BLANK, "Same subject in both clauses: « Elle étudie ___ obtenir le B2. »", null, listOf("afin d'", "afin qu'", "pour que", "à moins qu'"), 0, "When subject is the same (elle/elle), use afin de + infinitive."),
@@ -202,13 +61,195 @@ object FrenchAdvancedCurriculum {
                         AssessmentQuestion("b2_u1_l2_q3", QuestionKind.LISTENING_CHOICE, "Listen to the formal statement:", "Pourvu que la météo reste favorable tout le week-end !", listOf("Provided that the weather stays favorable all weekend!", "Because the weather ruined the weekend.", "Unless it snows next week.", "In order to check the forecast."), 0, "Pourvu que = provided that / let's hope."),
                         AssessmentQuestion("b2_u1_l2_q4", QuestionKind.MULTIPLE_CHOICE, "Which phrase raises your essay register to B2?", null, listOf("Force est de constater que...", "C'est super cool que...", "Alors voilà...", "Ben je crois..."), 0, "Force est de constater que ('One must acknowledge that') is classic formal French.")
                     )
+                ),
+                CurriculumLesson(
+                    id = "b2_u1_l3",
+                    unitId = "b2_u1",
+                    cefr = CefrLevel.B2,
+                    orderInUnit = 3,
+                    title = "Double Pronouns & Passive Voice",
+                    subtitle = "Je le lui donne, il m'en parle & être + participe",
+                    xpReward = 70,
+                    plumeReward = 26,
+                    studyCards = listOf(
+                        StudyCard("Ce dossier ? Je le lui ai transmis hier.", "This file? I forwarded it to him/her yesterday.", "/ʒə lə lɥi ɛ tʁɑ̃s.mi/", "Order before verb: me/te/nous/vous → le/la/les → lui/leur → y → en."),
+                        StudyCard("Le contrat a été signé par les deux parties.", "The contract was signed by both parties.", "/a e.te si.ɲe/", "Passive voice = conjugated être + past participle (agrees with subject!)."),
+                        StudyCard("On a souvent recours au télétravail.", "Remote work is often used.", "/ɔ̃.n‿a ʁə.kuʁ/", "French often prefers active 'on' or pronominal 'se vendre / se faire' over heavy passives.")
+                    ),
+                    testQuestions = listOf(
+                        AssessmentQuestion("b2_u1_l3_q1", QuestionKind.FILL_BLANK, "Replace 'la clé' + 'à Paul': « Je ___ ai rendue. »", null, listOf("la lui", "lui la", "le lui", "la y"), 0, "Direct object (la) comes BEFORE 3rd-person indirect object (lui) → la lui."),
+                        AssessmentQuestion("b2_u1_l3_q2", QuestionKind.FILL_BLANK, "Passive agreement: « Ces lois ont été ___ en mars. » (adopter)", null, listOf("adoptées", "adopté", "adoptés", "adopter"), 0, "Lois is feminine plural → adoptées."),
+                        AssessmentQuestion("b2_u1_l3_q3", QuestionKind.LISTENING_CHOICE, "Listen to the double pronoun:", "Il m'en a promis deux pour demain.", listOf("He promised me two of them for tomorrow.", "He gave them to him yesterday.", "He sent us there.", "He refused to share them."), 0, "m' (to me) comes before en (of them)."),
+                        AssessmentQuestion("b2_u1_l3_q4", QuestionKind.MULTIPLE_CHOICE, "Which is natural French for 'French is spoken here'?", null, listOf("Ici, on parle français / Le français se parle ici.", "Le français est parlé par ici personne.", "On est parlé français.", "Le français parle ici."), 0, "Active 'on' or pronominal passive 'se parler' is idiomatic.")
+                    )
                 )
             ),
             revisionTestQuestions = listOf(
                 AssessmentQuestion("b2_u1_rev_1", QuestionKind.FILL_BLANK, "Complete: « Si vous ___ attentivement, vous ___ évité cette erreur. »", null, listOf("aviez lu / auriez", "lisez / aurez", "avez lu / auriez", "lisiez / aviez"), 0, "Past unreal condition: Si + plus-que-parfait → conditionnel passé."),
-                AssessmentQuestion("b2_u1_rev_2", QuestionKind.MULTIPLE_CHOICE, "Choose the right connector when subjects differ: « J'explique clairement ___ chacun comprenne. »", null, listOf("pour que", "pour", "afin de", "de sorte à"), 0, "Different subjects (je / chacun) → pour que + subjunctive."),
+                AssessmentQuestion("b2_u1_rev_2", QuestionKind.MULTIPLE_CHOICE, "Different subjects: « J'explique clairement ___ chacun comprenne. »", null, listOf("pour que", "pour", "afin de", "de sorte à"), 0, "Different subjects (je / chacun) → pour que + subjunctive."),
                 AssessmentQuestion("b2_u1_rev_3", QuestionKind.LISTENING_CHOICE, "Listen to the commentary:", "Quoi qu'on en dise, la transition numérique transforme nos métiers.", listOf("Whatever people say, the digital transition is transforming our jobs.", "Because nobody noticed, nothing changed.", "If people agree, we will pause.", "I should have studied digital design."), 0, "Quoi qu'on en dise = whatever people may say about it."),
-                AssessmentQuestion("b2_u1_rev_4", QuestionKind.FILL_BLANK, "Complete: « Il ___ fallu prévenir les participants plus tôt. »", null, listOf("aurait", "serait", "avait", "aura"), 0, "Falloir takes avoir → il aurait fallu (we should have).")
+                AssessmentQuestion("b2_u1_rev_4", QuestionKind.FILL_BLANK, "Double pronoun: « Des conseils ? Mon mentor ___ a donnés beaucoup. » (to me)", null, listOf("m'en", "en me", "me les", "lui en"), 0, "me + en contracts to m'en."),
+                AssessmentQuestion("b2_u1_rev_5", QuestionKind.FILL_BLANK, "Complete: « Il ___ fallu prévenir les participants plus tôt. »", null, listOf("aurait", "serait", "avait", "aura"), 0, "Falloir takes avoir → il aurait fallu (we should have).")
+            )
+        ),
+        CurriculumUnit(
+            id = "b2_u2",
+            cefr = CefrLevel.B2,
+            orderInLevel = 2,
+            title = "Unit 11 • Media, Society & Exam Reading Precision (NCLC 7–8)",
+            description = "Analyze editorials, tone, irony, fait divers narration, and urban/environmental debates.",
+            trophyTitle = "Le Monde Analyst Trophy",
+            lessons = listOf(
+                CurriculumLesson(
+                    id = "b2_u2_l1",
+                    unitId = "b2_u2",
+                    cefr = CefrLevel.B2,
+                    orderInUnit = 1,
+                    title = "Environment, Cities & Work Lexicon",
+                    subtitle = "Transition écologique, pouvoir d'achat, essor",
+                    xpReward = 75,
+                    plumeReward = 26,
+                    studyCards = listOf(
+                        StudyCard("Le covoiturage réduit l'empreinte carbone.", "Carpooling reduces the carbon footprint.", "/lɑ̃.pʁɛ̃t kaʁ.bɔn/", "Core TEF/TCF B2 lexical field: empreinte carbone, mobilité douce, énergie renouvelable."),
+                        StudyCard("L'essor du télétravail bouleverse l'immobilier.", "The rise of remote work is shaking up real estate.", "/lɛ.sɔʁ/", "Essor = boom/rapid growth; bouleverser = to disrupt profoundly."),
+                        StudyCard("Il faut concilier vie professionnelle et vie privée.", "We must reconcile work and private life.", "/kɔ̃.si.lje/", "Concilier = to balance/reconcile two competing priorities.")
+                    ),
+                    testQuestions = listOf(
+                        AssessmentQuestion("b2_u2_l1_q1", QuestionKind.MULTIPLE_CHOICE, "In press articles, what does « l'essor » mean?", null, listOf("Rapid growth / boom", "Decline", "Regulation", "Lawsuit"), 0, "L'essor de = the rise/boom of."),
+                        AssessmentQuestion("b2_u2_l1_q2", QuestionKind.FILL_BLANK, "Complete: « Les pistes cyclables favorisent la ___ douce. »", null, listOf("mobilité", "facture", "pénurie", "grève"), 0, "Mobilité douce = walking, cycling, low-carbon transit."),
+                        AssessmentQuestion("b2_u2_l1_q3", QuestionKind.LISTENING_CHOICE, "Listen to the news summary:", "Face à la flambée des loyers, de nombreuses familles s'éloignent du centre-ville.", listOf("Faced with soaring rents, many families are moving farther from downtown.", "Rents have dropped dramatically downtown.", "The city banned new apartments.", "Families prefer smaller downtown studios."), 0, "Flambée = sharp surge/spike."),
+                        AssessmentQuestion("b2_u2_l1_q4", QuestionKind.MULTIPLE_CHOICE, "What is « une pénurie » in an economic article?", null, listOf("A shortage", "A surplus", "A tax cut", "A promotion"), 0, "Pénurie de = shortage of (e.g., pénurie de logements).")
+                    )
+                ),
+                CurriculumLesson(
+                    id = "b2_u2_l2",
+                    unitId = "b2_u2",
+                    cefr = CefrLevel.B2,
+                    orderInUnit = 2,
+                    title = "Editorial Tone & Implicit Meaning",
+                    subtitle = "Sceptique, nuancé, critique, élogieux",
+                    xpReward = 75,
+                    plumeReward = 26,
+                    studyCards = listOf(
+                        StudyCard("Ce projet ambitieux risque de rester lettre morte.", "This ambitious project risks remaining unimplemented.", "/lɛtʁ mɔʁt/", "Rester lettre morte = become a dead letter / never enforced."),
+                        StudyCard("Force est d'admettre que les résultats sont mitigés.", "One must admit the results are mixed.", "/mi.ti.ʒe/", "Mitigé = mixed (neither a clear success nor total failure). Very common in TCF B2!"),
+                        StudyCard("L'auteur adopte un ton réservé voire critique.", "The author adopts a cautious or even critical tone.", "/vwaʁ kʁi.tik/", "Notice 'voire' means 'or even / indeed' (never confuse with voir = to see!).")
+                    ),
+                    testQuestions = listOf(
+                        AssessmentQuestion("b2_u2_l2_q1", QuestionKind.MULTIPLE_CHOICE, "If a reviewer calls a policy « mitigée », their assessment is:", null, listOf("Mixed (has both pros and weaknesses)", "Unanimously enthusiastic", "Completely hostile", "Indifferent"), 0, "Mitigé = mixed/lukewarm."),
+                        AssessmentQuestion("b2_u2_l2_q2", QuestionKind.FILL_BLANK, "Choose the word meaning 'or even': « C'est difficile, ___ impossible. »", null, listOf("voire", "voir", "vraiment", "donc"), 0, "Voire = or even."),
+                        AssessmentQuestion("b2_u2_l2_q3", QuestionKind.LISTENING_CHOICE, "Listen for the speaker's attitude:", "Prétendre régler la crise en six mois relève de l'utopie.", listOf("Claiming to solve the crisis in six months is unrealistic / utopian.", "The crisis will end in six months.", "The plan was unanimously approved.", "More time isn't needed."), 0, "Relève de l'utopie = is wishful thinking (skeptical/critical)."),
+                        AssessmentQuestion("b2_u2_l2_q4", QuestionKind.MULTIPLE_CHOICE, "What does « passer sous silence » mean in a critique?", null, listOf("To omit / gloss over intentionally", "To speak quietly", "To applaud silently", "To publish immediately"), 0, "Passer sous silence = to leave unmentioned.")
+                    )
+                ),
+                CurriculumLesson(
+                    id = "b2_u2_l3",
+                    unitId = "b2_u2",
+                    cefr = CefrLevel.B2,
+                    orderInUnit = 3,
+                    title = "TEF Section A Fait Divers Craft",
+                    subtitle = "Journalistic suspense, PC vs imparfait & direct quotes",
+                    xpReward = 75,
+                    plumeReward = 28,
+                    studyCards = listOf(
+                        StudyCard("Alors que tout semblait calme, un cri a retenti.", "While everything seemed calm, a shout rang out.", "/a.lɔʁ kə/", "Pair 'Alors que + imparfait' with sudden 'passé composé' for vivid TEF Section A!"),
+                        StudyCard("Selon les témoins, le suspect portait un manteau sombre.", "According to witnesses, the suspect wore a dark coat.", "/sə.lɔ̃ le te.mwɛ̃/", "Journalistic hedging: Selon + source + conditional (aurait pris la fuite = reportedly fled)."),
+                        StudyCard("Plus de peur que de mal !", "More scared than hurt! (All's well)", "/ply də pœʁ kə də mal/", "Classic journalistic ending for an amusing neighborhood fait divers.")
+                    ),
+                    testQuestions = listOf(
+                        AssessmentQuestion("b2_u2_l3_q1", QuestionKind.MULTIPLE_CHOICE, "Why do French journalists write « Le voleur aurait agi seul » (conditional past)?", null, listOf("To report an unconfirmed allegation ('reportedly acted')", "To express regret", "To describe a habit", "To give polite advice"), 0, "Conditionnel journalistique signals unverified press information."),
+                        AssessmentQuestion("b2_u2_l3_q2", QuestionKind.FILL_BLANK, "Combine scene + twist: « Les passants ___ quand la statue ___. »", null, listOf("discutaient / est tombée", "ont discuté / tombait", "discutent / est tombé", "discutaient / tombait"), 0, "Ongoing scene (imparfait) interrupted by event (passé composé)."),
+                        AssessmentQuestion("b2_u2_l3_q3", QuestionKind.LISTENING_CHOICE, "Listen to the fait divers headline:", "Un perroquet égaré a retrouvé son maître grâce aux réseaux sociaux.", listOf("A lost parrot reunited with its owner thanks to social media.", "A parrot learned to use a smartphone.", "Social media banned pet photos.", "A zoo adopted an exotic bird."), 0, "Égaré = lost/strayed; retrouver = reunite/find again."),
+                        AssessmentQuestion("b2_u2_l3_q4", QuestionKind.MULTIPLE_CHOICE, "In TEF EE Section A, your main job is to:", null, listOf("Continue the unfinished news article plausibly in 80+ words", "Write a formal letter to the mayor", "Summarize two graphs", "List 10 vocabulary words"), 0, "TEF Section A is the narrative continuation of a fait divers.")
+                    )
+                )
+            ),
+            revisionTestQuestions = listOf(
+                AssessmentQuestion("b2_u2_rev_1", QuestionKind.MULTIPLE_CHOICE, "Which phrase signals an unconfirmed rumor in French media?", null, listOf("Le projet aurait coûté deux millions.", "Le projet coûte deux millions.", "Le projet coûtera deux millions.", "Le projet coûtait deux millions."), 0, "Conditional past (aurait coûté) = 'reportedly cost'."),
+                AssessmentQuestion("b2_u2_rev_2", QuestionKind.FILL_BLANK, "Complete: « Ce secteur connaît un ___ sans précédent. » (rapid boom)", null, listOf("essor", "retard", "pénurie", "silence"), 0, "Un essor = a boom/expansion."),
+                AssessmentQuestion("b2_u2_rev_3", QuestionKind.LISTENING_CHOICE, "Listen to the editorial:", "Si la mesure paraît séduisante sur le papier, son application demeure incertaine.", listOf("While attractive on paper, its implementation remains uncertain.", "It has already succeeded nationwide.", "Nobody liked the proposal on paper.", "It takes effect tomorrow morning."), 0, "Séduisante sur le papier... demeure incertaine."),
+                AssessmentQuestion("b2_u2_rev_4", QuestionKind.MULTIPLE_CHOICE, "Accurate meaning of « mitigé »:", null, listOf("Mixed / uneven", "Unanimous", "Catastrophic", "Unnecessary"), 0, "Mitigé = mixed."),
+                AssessmentQuestion("b2_u2_rev_5", QuestionKind.FILL_BLANK, "Complete: « ___ les riverains, le bruit a diminué depuis juin. » (According to)", null, listOf("Selon", "Malgré", "Grâce", "Voire"), 0, "Selon + noun = according to.")
+            )
+        ),
+        CurriculumUnit(
+            id = "b2_u3",
+            cefr = CefrLevel.B2,
+            orderInLevel = 3,
+            title = "Unit 12 • NCLC 7+ Persuasion & Exam Mastery (NCLC 8)",
+            description = "Master TEF Section B & TCF Tâche 3: thesis structuring, persuasion & oral debate.",
+            trophyTitle = "IRCC NCLC 7+ Gold Laurel",
+            lessons = listOf(
+                CurriculumLesson(
+                    id = "b2_u3_l1",
+                    unitId = "b2_u3",
+                    cefr = CefrLevel.B2,
+                    orderInUnit = 1,
+                    title = "Argumentation: Certes... Mais",
+                    subtitle = "Conceding a point before refuting persuasively",
+                    xpReward = 75,
+                    plumeReward = 28,
+                    studyCards = listOf(
+                        StudyCard("Certes, cette réforme coûte cher ; néanmoins, elle est indispensable.", "Admittedly this reform is costly; nevertheless, it is essential.", "/sɛʁt... ne.ɑ̃.mwɛ̃/", "Concession + refutation ('Certes... mais/néanmoins') is gold for B2–C1 scores!"),
+                        StudyCard("Il convient toutefois de nuancer ce constat.", "However, it is appropriate to qualify this observation.", "/il kɔ̃.vjɛ̃/", "Il convient de + infinitive = polite formal recommendation."),
+                        StudyCard("En premier lieu... Par ailleurs... En définitive...", "First... Furthermore... Ultimately...", "/ɑ̃ de.fi.ni.tiv/", "Clean paragraph signposts raise your Coherence rubric score.")
+                    ),
+                    testQuestions = listOf(
+                        AssessmentQuestion("b2_u3_l1_q1", QuestionKind.FILL_BLANK, "Concession-then-rebuttal: « ___, le projet exige du temps ; toutefois, il rapportera gros. »", null, listOf("Certes", "C'est pourquoi", "Par conséquent", "En effet"), 0, "Certes concedes a partial truth before toutefois/mais counters it."),
+                        AssessmentQuestion("b2_u3_l1_q2", QuestionKind.MULTIPLE_CHOICE, "Which signpost introduces an additional supporting argument?", null, listOf("Par ailleurs / De surcroît", "En revanche", "Malgré tout", "À moins que"), 0, "Par ailleurs / de plus / de surcroît add arguments."),
+                        AssessmentQuestion("b2_u3_l1_q3", QuestionKind.LISTENING_CHOICE, "Listen to the debate defense:", "Je comprends votre inquiétude ; cependant, les données montrent l'efficacité du système.", listOf("Acknowledging concern before citing data to counter it.", "Agreeing completely and dropping the topic.", "Refusing to listen to data.", "Changing the subject to weather."), 0, "Classic persuasive concession + evidence pattern."),
+                        AssessmentQuestion("b2_u3_l1_q4", QuestionKind.MULTIPLE_CHOICE, "Which closing sentence suits TEF Section B formal letters?", null, listOf("En espérant que vous tiendrez compte de ces observations, je vous prie d'agréer...", "Merci bye !", "Bon, faites ce que vous voulez.", "À bientôt mon pote !"), 0, "Formal letter closing formula boosts task & register score.")
+                    )
+                ),
+                CurriculumLesson(
+                    id = "b2_u3_l2",
+                    unitId = "b2_u3",
+                    cefr = CefrLevel.B2,
+                    orderInUnit = 2,
+                    title = "TEF Section A & B Oral Fluency",
+                    subtitle = "10 rapid questions + overcoming objections live",
+                    xpReward = 75,
+                    plumeReward = 28,
+                    studyCards = listOf(
+                        StudyCard("Pourriez-vous me préciser si le tarif comprend l'assurance ?", "Could you clarify whether the rate includes insurance?", "/pu.ʁje vu mə pʁe.si.ze si/", "TEF EO Section A rewards varied polite question starters in 5 minutes."),
+                        StudyCard("Justement, c'est là tout l'intérêt de cette solution !", "Precisely, that is the whole benefit of this solution!", "/ʒys.tə.mɑ̃/", "Great reactive bridge when the examiner raises an objection in TEF Section B!"),
+                        StudyCard("Je comprends ton point de vue, mais as-tu pensé au long terme ?", "I see your point, but have you thought about the long term?", "/ɔ̃ lɔ̃ tɛʁm/", "Keep a collaborative tone while persuading an unwilling friend (tu) or colleague (vous).")
+                    ),
+                    testQuestions = listOf(
+                        AssessmentQuestion("b2_u3_l2_q1", QuestionKind.MULTIPLE_CHOICE, "In TEF Speaking Section A, which pronoun register is expected when calling an organization?", null, listOf("Vous (polite formal)", "Tu (casual)", "On only", "Imperative without greeting"), 0, "Always greet formally and use vous in Section A information calls."),
+                        AssessmentQuestion("b2_u3_l2_q2", QuestionKind.LISTENING_CHOICE, "Listen to how the speaker handles an objection:", "Tu crains de perdre du temps ? Détrompe-toi, ce trajet ne prend que vingt minutes.", listOf("Turning the friend's fear around calmly with a concrete fact.", "Getting angry at the friend.", "Giving up on persuading.", "Asking about train tickets."), 0, "Détrompe-toi ('think again / actually no') + fact is persuasive."),
+                        AssessmentQuestion("b2_u3_l2_q3", QuestionKind.FILL_BLANK, "Ask politely in Section A: « Savez-vous ___ les cours débuteront ? » (when)", null, listOf("quand", "quel", "qui", "dont"), 0, "Indirect question with quand."),
+                        AssessmentQuestion("b2_u3_l2_q4", QuestionKind.MULTIPLE_CHOICE, "In TEF Section B (roleplay with a friend), what happens if the examiner refuses your first argument?", null, listOf("Pivot smoothly with a counter-argument or compromise", "Stop speaking", "Switch to English", "Repeat the exact same sentence"), 0, "Section B tests interactive persuasion and adaptability.")
+                    )
+                ),
+                CurriculumLesson(
+                    id = "b2_u3_l3",
+                    unitId = "b2_u3",
+                    cefr = CefrLevel.B2,
+                    orderInUnit = 3,
+                    title = "TCF Tâche 3 Synthesis Blueprint",
+                    subtitle = "Compare 2 viewpoints objectively + defend yours",
+                    xpReward = 80,
+                    plumeReward = 30,
+                    studyCards = listOf(
+                        StudyCard("Ces deux documents traitent d'un enjeu majeur : ...", "Both documents address a major issue: ...", "/œ̃.n‿ɑ̃.ʒø ma.ʒœʁ/", "Start TCF EE Tâche 3 by naming the shared theme cleanly."),
+                        StudyCard("Tandis que le premier souligne..., le second met en garde contre...", "Whereas the first highlights..., the second warns against...", "/tɑ̃.di kə/", "Tandis que / alors que contrast two positions without copying text verbatim!"),
+                        StudyCard("Quant à moi, j'estime qu'une approche hybride s'impose.", "As for me, I consider that a hybrid approach is needed.", "/kɑ̃.t‿a mwa/", "Paraphrase the 2 texts in part 1, then give your personal stance in part 2.")
+                    ),
+                    testQuestions = listOf(
+                        AssessmentQuestion("b2_u3_l3_q1", QuestionKind.MULTIPLE_CHOICE, "What is a major scoring mistake in TCF EE Tâche 3?", null, listOf("Copying entire sentences verbatim from the two source texts", "Paraphrasing both texts objectively", "Using connectors like tandis que", "Stating a clear personal opinion at the end"), 0, "Examiners penalize copying; always reformulate in your own words."),
+                        AssessmentQuestion("b2_u3_l3_q2", QuestionKind.FILL_BLANK, "Contrast two articles: « ___ le texte A loue cette innovation, le texte B s'inquiète de ses dérives. »", null, listOf("Tandis que", "Grâce à", "Par conséquent", "C'est pourquoi"), 0, "Tandis que = whereas."),
+                        AssessmentQuestion("b2_u3_l3_q3", QuestionKind.LISTENING_CHOICE, "Listen to the TCF Tâche 3 oral conclusion:", "En somme, tout dépend de l'encadrement pédagogique offert aux élèves.", listOf("In summary, everything depends on the educational guidance given to students.", "Technology must be banned everywhere.", "Students prefer paper dictionaries.", "Parents refuse to help."), 0, "Nuanced conditional summary fits B2–C1."),
+                        AssessmentQuestion("b2_u3_l3_q4", QuestionKind.MULTIPLE_CHOICE, "What score/band unlocks Canada Express Entry (IRCC) bilingual points?", null, listOf("NCLC 7+ (CEFR B2 across all 4 skills)", "NCLC 3 (A2)", "NCLC 4 only", "Reading only"), 0, "NCLC 7 across CE, CO, EE, and EO is the key B2 benchmark.")
+                    )
+                )
+            ),
+            revisionTestQuestions = listOf(
+                AssessmentQuestion("b2_u3_rev_1", QuestionKind.FILL_BLANK, "Concession: « ___, les coûts initiaux sont élevés ; ___, les économies à long terme sont réelles. »", null, listOf("Certes / néanmoins", "Donc / parce que", "Malgré / grâce", "Si / alors"), 0, "Certes ... néanmoins balances concession and rebuttal."),
+                AssessmentQuestion("b2_u3_rev_2", QuestionKind.MULTIPLE_CHOICE, "Which NCLC level unlocks Canada Express Entry (NCLC 7+)?", null, listOf("CEFR B2", "CEFR A1", "CEFR A2", "Only C2"), 0, "NCLC 7 maps to CEFR B2."),
+                AssessmentQuestion("b2_u3_rev_3", QuestionKind.LISTENING_CHOICE, "Listen to the TCF synthesis:", "Alors que certains redoutent une perte de lien social, d'autres y voient un gain d'autonomie.", listOf("Whereas some fear loss of social connection, others see a gain in autonomy.", "Everyone fears losing autonomy.", "Social media replaced workplaces.", "Autonomy decreased sharply."), 0, "Alors que contrasts the two camps cleanly."),
+                AssessmentQuestion("b2_u3_rev_4", QuestionKind.FILL_BLANK, "Complete the polite TEF Section A opener: « Je vous appelle afin ___ des renseignements. »", null, listOf("d'obtenir", "que j'obtiens", "pour obtenir à", "d'obtenant"), 0, "Afin de + infinitive = in order to obtain."),
+                AssessmentQuestion("b2_u3_rev_5", QuestionKind.MULTIPLE_CHOICE, "Best rule for TCF EE Tâche 3:", null, listOf("Reformulate both viewpoints neutrally, then argue your personal position", "Copy quotes word for word without opinion", "Write only 20 words", "Ignore Document 2"), 0, "Part 1 synthesis (rephrased) + Part 2 personal stance.")
             )
         )
     )
@@ -218,8 +259,8 @@ object FrenchAdvancedCurriculum {
             id = "c1_u1",
             cefr = CefrLevel.C1,
             orderInLevel = 1,
-            title = "Unit 8 • C1 Rhetoric, Idioms & Synthesis",
-            description = "Command C1 precision: concessive structures, literary idioms, and persuasive nuance.",
+            title = "Unit 13 • C1 Rhetoric, Style & Precision (NCLC 9–10)",
+            description = "Master concessive clauses, subjunctive past, nominalization & concise academic prose.",
             trophyTitle = "Académie C1 Laureate Trophy",
             lessons = listOf(
                 CurriculumLesson(
@@ -232,8 +273,8 @@ object FrenchAdvancedCurriculum {
                     xpReward = 80,
                     plumeReward = 30,
                     studyCards = listOf(
-                        StudyCard("Quoique cette solution soit coûteuse, elle demeure pérenne.", "Although this solution is costly, it remains sustainable.", "/kwa.kə/", "Quoique (one word) = although (+ subjunctive); quoi que (two words) = whatever."),
-                        StudyCard("Quand bien même il refuserait, nous maintiendrions le cap.", "Even if he were to refuse, we would stay the course.", "/kɑ̃ bjɛ̃ mɛm/", "Quand bien même + conditional expresses a strong hypothetical concession."),
+                        StudyCard("Quoique cette solution soit coûteuse, elle demeure pérenne.", "Although this solution is costly, it remains sustainable.", "/kwa.kə/", "Quoique (1 word) = although (+ subjunctive); quoi que (2 words) = whatever."),
+                        StudyCard("Quand bien même il refuserait, nous maintiendrions le cap.", "Even if he were to refuse, we would stay the course.", "/kɑ̃ bjɛ̃ mɛm/", "Quand bien même + conditional expresses strong hypothetical concession."),
                         StudyCard("Or, les données récentes prouvent le contraire.", "Yet / Now, recent data prove the opposite.", "/ɔʁ le dɔ.ne/", "Or introduces a pivotal premise in logical syllogisms and essays.")
                     ),
                     testQuestions = listOf(
@@ -249,7 +290,7 @@ object FrenchAdvancedCurriculum {
                     cefr = CefrLevel.C1,
                     orderInUnit = 2,
                     title = "Idiomatic Mastery & Synthesis",
-                    subtitle = "Mettre les points sur les i, avoir le dernier mot",
+                    subtitle = "Appeler un chat un chat, loin de + infinitif",
                     xpReward = 85,
                     plumeReward = 35,
                     studyCards = listOf(
@@ -263,6 +304,27 @@ object FrenchAdvancedCurriculum {
                         AssessmentQuestion("c1_u1_l2_q3", QuestionKind.LISTENING_CHOICE, "Listen to the idiom:", "Il a voulu mettre les points sur les i dès le début.", listOf("He wanted to set the record straight right from the start.", "He wanted to write a short letter.", "He forgot to dot his letters.", "He changed his mind at the end."), 0, "Mettre les points sur les i = to make things crystal clear."),
                         AssessmentQuestion("c1_u1_l2_q4", QuestionKind.MULTIPLE_CHOICE, "Which phrase concludes a formal C1 synthesis eloquently?", null, listOf("Tout bien pesé, il convient de nuancer ce constat.", "Bon, c'est fini maintenant.", "Pour finir, je sais pas trop.", "Et voilà tout."), 0, "Tout bien pesé ('All things considered') signals C1 mastery.")
                     )
+                ),
+                CurriculumLesson(
+                    id = "c1_u1_l3",
+                    unitId = "c1_u1",
+                    cefr = CefrLevel.C1,
+                    orderInUnit = 3,
+                    title = "Nominalization & Participle Clauses",
+                    subtitle = "Concise academic & journalistic phrasing",
+                    xpReward = 85,
+                    plumeReward = 35,
+                    studyCards = listOf(
+                        StudyCard("La suppression des frais a stimulé la demande.", "Removing fees stimulated demand.", "/la sy.pʁe.sjɔ̃/", "Nominalization turns verbose verb clauses into crisp noun phrases (-tion, -ment, -ance)."),
+                        StudyCard("Ayant analysé les chiffres, le comité a tranché.", "Having analyzed the figures, the committee decided.", "/ɛ.jɑ̃.t‿a.na.li.ze/", "Participe passé composé (ayant/étant + participle) expresses anterior cause concisely."),
+                        StudyCard("Sous réserve d'approbation par le conseil.", "Subject to approval by the board.", "/su ʁe.zɛʁv/", "Precision prepositional phrase valued in C1 administrative prose.")
+                    ),
+                    testQuestions = listOf(
+                        AssessmentQuestion("c1_u1_l3_q1", QuestionKind.MULTIPLE_CHOICE, "Which nominalization concisely replaces 'Parce que la population vieillit...'?", null, listOf("En raison du vieillissement démographique...", "Parce que vieux les gens...", "Quand on devient vieux...", "Pour vieillir la population..."), 0, "Vieillir → le vieillissement."),
+                        AssessmentQuestion("c1_u1_l3_q2", QuestionKind.FILL_BLANK, "Past participle clause: « ___ terminé sa présentation, elle a ouvert le débat. »", null, listOf("Ayant", "Étant", "Avoir", "En ayant"), 0, "Terminer takes avoir → Ayant terminé."),
+                        AssessmentQuestion("c1_u1_l3_q3", QuestionKind.LISTENING_CHOICE, "Listen to the formal announcement:", "Sous réserve de modifications ultérieures, le calendrier est maintenu.", listOf("Subject to later changes, the schedule stands.", "The schedule has been cancelled.", "Changes are prohibited.", "Only preliminary figures exist."), 0, "Sous réserve de = subject to / barring."),
+                        AssessmentQuestion("c1_u1_l3_q4", QuestionKind.MULTIPLE_CHOICE, "What is the noun form of 'résoudre' (to solve)?", null, listOf("la résolution", "le résolvage", "la résoudrance", "le résolut"), 0, "Résoudre → la résolution.")
+                    )
                 )
             ),
             revisionTestQuestions = listOf(
@@ -271,21 +333,100 @@ object FrenchAdvancedCurriculum {
                 AssessmentQuestion("c1_u1_rev_3", QuestionKind.LISTENING_CHOICE, "Listen to the C1 statement:", "Loin d'être anodin, ce choix engage l'avenir de l'institution.", listOf("Far from being trivial, this choice shapes the institution's future.", "Although it is trivial, nobody cares.", "Because it was easy, we agreed.", "Unless it changes, we will leave."), 0, "Anodin = trivial/harmless; loin d'être = far from being."),
                 AssessmentQuestion("c1_u1_rev_4", QuestionKind.FILL_BLANK, "Complete: « ___ qu'il en soit, nous maintenons notre engagement. »", null, listOf("Quoi", "Quoique", "Quel", "Quand"), 0, "Fixed C1 expression: Quoi qu'il en soit.")
             )
+        ),
+        CurriculumUnit(
+            id = "c1_u2",
+            cefr = CefrLevel.C1,
+            orderInLevel = 2,
+            title = "Unit 14 • NCLC 9–12 Certification Capstone",
+            description = "Master diplomatic disagreement, subtle register shifts, and C1/NCLC 10+ exam finish.",
+            trophyTitle = "Sovereign C1 Certification Crest",
+            lessons = listOf(
+                CurriculumLesson(
+                    id = "c1_u2_l1",
+                    unitId = "c1_u2",
+                    cefr = CefrLevel.C1,
+                    orderInUnit = 1,
+                    title = "Diplomatic Disagreeing & Subjunctive Past",
+                    subtitle = "Bien qu'il ait échoué, sans pour autant...",
+                    xpReward = 90,
+                    plumeReward = 35,
+                    studyCards = listOf(
+                        StudyCard("Je doute qu'ils aient mesuré l'ampleur du problème.", "I doubt they have gauged the scale of the problem.", "/kil.z‿ɛ mə.zy.ʁe/", "Subjunctive past = present subjunctive of avoir/être + past participle!"),
+                        StudyCard("Cette approche séduit, sans pour autant convaincre les experts.", "This approach appeals, without thereby convincing the experts.", "/sɑ̃ puʁ o.tɑ̃/", "Sans pour autant + infinitive nuances criticism with surgical elegance."),
+                        StudyCard("Souscrire à une telle hypothèse reviendrait à nier les faits.", "Endorsing such a hypothesis would amount to denying the facts.", "/ʁə.vjɛ̃.dʁɛ a/", "Revenir à + infinitive = to amount to / be tantamount to.")
+                    ),
+                    testQuestions = listOf(
+                        AssessmentQuestion("c1_u2_l1_q1", QuestionKind.FILL_BLANK, "Subjunctive past: « Bien qu'elle ___ partie tôt, elle a manqué le vol. »", null, listOf("soit", "est", "ait", "était"), 0, "Partir uses être → subjunctive past: qu'elle soit partie."),
+                        AssessmentQuestion("c1_u2_l1_q2", QuestionKind.MULTIPLE_CHOICE, "Meaning of « sans pour autant négliger »:", null, listOf("Without thereby neglecting", "In order to completely neglect", "Instead of choosing", "Because of neglecting"), 0, "Sans pour autant = without for all that / without thereby."),
+                        AssessmentQuestion("c1_u2_l1_q3", QuestionKind.LISTENING_CHOICE, "Listen to the diplomat's critique:", "Loin de moi l'idée de minimiser vos efforts ; il n'en reste pas moins que des ajustements s'imposent.", listOf("Not wishing to minimize efforts, yet adjustments are still necessary.", "Your efforts were pointless.", "No adjustments are needed.", "We should restart from scratch."), 0, "Il n'en reste pas moins que = the fact remains that."),
+                        AssessmentQuestion("c1_u2_l1_q4", QuestionKind.MULTIPLE_CHOICE, "Translate « l'ampleur »:", null, listOf("Scale / magnitude / extent", "Salary", "Obstacle", "Detail"), 0, "L'ampleur d'un phénomène = magnitude/scale.")
+                    )
+                ),
+                CurriculumLesson(
+                    id = "c1_u2_l2",
+                    unitId = "c1_u2",
+                    cefr = CefrLevel.C1,
+                    orderInUnit = 2,
+                    title = "Nuance in Vocabulary & Synonyms",
+                    subtitle = "Ambiguïté, pallier un manque, prôner",
+                    xpReward = 90,
+                    plumeReward = 35,
+                    studyCards = listOf(
+                        StudyCard("Il faut pallier ce manque de financement.", "We must make up for this lack of funding.", "/pa.lje sə mɑ̃k/", "Exam grammar trap: 'pallier' takes a DIRECT object—never 'pallier à'!"),
+                        StudyCard("Le rapport prône une refonte complète du système.", "The report advocates a complete overhaul of the system.", "/pʁon yn ʁə.fɔ̃t/", "Prôner = to advocate/champion; une refonte = a comprehensive overhaul."),
+                        StudyCard("Ce dispositif comporte des effets pervers insoupçonnés.", "This scheme entails unforeseen unintended consequences.", "/e.fɛ pɛʁ.vɛʁ/", "Effet pervers = counterproductive side effect (classic C1 policy vocabulary).")
+                    ),
+                    testQuestions = listOf(
+                        AssessmentQuestion("c1_u2_l2_q1", QuestionKind.MULTIPLE_CHOICE, "Which construction with 'pallier' is strictly accurate in C1 exams?", null, listOf("Pallier une difficulté", "Pallier à une difficulté", "Pallier de une difficulté", "Pallier sur une difficulté"), 0, "Pallier is directly transitive (no preposition à!)."),
+                        AssessmentQuestion("c1_u2_l2_q2", QuestionKind.MULTIPLE_CHOICE, "What does « prôner » mean?", null, listOf("To advocate / champion", "To forbid", "To postpone", "To criticize harshly"), 0, "Prôner une réforme = advocate a reform."),
+                        AssessmentQuestion("c1_u2_l2_q3", QuestionKind.LISTENING_CHOICE, "Listen to the policy insight:", "Une régulation excessive risque d'engendrer des effets pervers sur l'emploi.", listOf("Excessive regulation risks causing counterproductive side effects on jobs.", "Regulation always boosts employment.", "Jobs are unaffected by rules.", "The policy was repealed."), 0, "Engendrer = generate/cause; effets pervers = unintended negative consequences."),
+                        AssessmentQuestion("c1_u2_l2_q4", QuestionKind.FILL_BLANK, "Complete: « Une ___ complète de la formation est envisagée. » (overhaul)", null, listOf("refonte", "pénurie", "grève", "fuite"), 0, "Une refonte = a deep overhaul/redesign.")
+                    )
+                ),
+                CurriculumLesson(
+                    id = "c1_u2_l3",
+                    unitId = "c1_u2",
+                    cefr = CefrLevel.C1,
+                    orderInUnit = 3,
+                    title = "C1 / NCLC 10+ Oral & Reading Capstone",
+                    subtitle = "Synthesize nuance under TEF/TCF exam pressure",
+                    xpReward = 100,
+                    plumeReward = 40,
+                    studyCards = listOf(
+                        StudyCard("À bien des égards, ce phénomène dépasse le cadre économique.", "In many respects, this trend goes beyond economics.", "/a bjɛ̃ de.z‿e.ɡaʁ/", "Elevate openings with 'À bien des égards' (in many respects)."),
+                        StudyCard("Autant l'outil est prometteur, autant son encadrement reste lacunaire.", "As promising as the tool is, its oversight remains patchy.", "/o.tɑ̃... o.tɑ̃/", "Autant ... autant ... pairs sharp symmetry with analytical balance."),
+                        StudyCard("Viser 546+ au TEF ou 550+ au TCF consacre le niveau C1 (NCLC 10).", "Reaching 546+ TEF or 550+ TCF certifies C1 (NCLC 10).", "/vi.ze/", "Ready now? Head to the Exams tab to complete your Full Certification Mock!")
+                    ),
+                    testQuestions = listOf(
+                        AssessmentQuestion("c1_u2_l3_q1", QuestionKind.FILL_BLANK, "Symmetric C1 contrast: « ___ cette avancée fascine, ___ elle interroge sur l'éthique. »", null, listOf("Autant / autant", "Si / si", "Comme / comme", "Plus / moins"), 0, "Autant ..., autant ... expresses balanced contrast."),
+                        AssessmentQuestion("c1_u2_l3_q2", QuestionKind.MULTIPLE_CHOICE, "What does « à bien des égards » mean?", null, listOf("In many respects", "At all costs", "Without hesitation", "Despite everything"), 0, "À bien des égards = in many respects."),
+                        AssessmentQuestion("c1_u2_l3_q3", QuestionKind.LISTENING_CHOICE, "Listen to the C1 oral capstone:", "S'il convient de saluer cette initiative, gardons-nous toutefois de tout angélisme.", listOf("While welcoming this initiative, let us avoid naive optimism.", "This initiative solved everything perfectly.", "Nobody supports the initiative.", "We must reject the proposal."), 0, "Se garder de tout angélisme = avoid naive optimism."),
+                        AssessmentQuestion("c1_u2_l3_q4", QuestionKind.MULTIPLE_CHOICE, "On the TCF / TEF 699-point scale, CEFR C1 generally begins around:", null, listOf("500–546+ / 699", "200–299 / 699", "300–399 / 699", "100–199 / 699"), 0, "B1 ≈ 300–399, B2 ≈ 400–499, C1 ≈ 500–599, C2 ≈ 600–699.")
+                    )
+                )
+            ),
+            revisionTestQuestions = listOf(
+                AssessmentQuestion("c1_u2_rev_1", QuestionKind.MULTIPLE_CHOICE, "Spot the error-free academic phrasing:", null, listOf("Ce programme vise à pallier les inégalités territoriales.", "Ce programme vise à pallier aux inégalités territoriales.", "Ce programme vise pallier des inégalités.", "Ce programme pallie contre les inégalités."), 0, "Pallier takes a direct object without à."),
+                AssessmentQuestion("c1_u2_rev_2", QuestionKind.FILL_BLANK, "Subjunctive past: « Je suis ravi qu'ils ___ obtenu leur certification ! »", null, listOf("aient", "ont", "soient", "auront"), 0, "Obtenir takes avoir → subjunctive past qu'ils aient obtenu."),
+                AssessmentQuestion("c1_u2_rev_3", QuestionKind.LISTENING_CHOICE, "Listen to the C1 critique:", "Autant la démarche est louable, autant les moyens alloués demeurent insuffisants.", listOf("While the approach is praiseworthy, the allocated resources remain insufficient.", "Both approach and budget are flawless.", "Neither the goal nor funding matters.", "The budget was doubled."), 0, "Autant..., autant... balances praise and critique."),
+                AssessmentQuestion("c1_u2_rev_4", QuestionKind.FILL_BLANK, "Complete: « À ___ des égards, la maîtrise du français ouvre un horizon mondial. »", null, listOf("bien", "bon", "beaucoup", "peu"), 0, "Fixed idiom: À bien des égards.")
+            )
         )
     )
 
     fun placementQuestionsFor(targetLevel: CefrLevel): List<AssessmentQuestion> = when (targetLevel) {
         CefrLevel.A2 -> listOf(
             AssessmentQuestion("pl_a2_1", QuestionKind.FILL_BLANK, "« J'___ très soif après la marche. »", null, listOf("ai", "suis", "voudrais", "fais"), 0, "Avoir soif = to be thirsty."),
-            AssessmentQuestion("pl_a2_2", QuestionKind.MULTIPLE_CHOICE, "Choose the correct negative:", null, listOf("Nous ne travaillons pas le samedi.", "Nous pas travaillons le samedi.", "Nous travaillons ne pas.", "Nous ne travaillons le samedi."), 0, "ne...pas wraps the verb."),
+            AssessmentQuestion("pl_a2_2", QuestionKind.MULTIPLE_CHOICE, "Choose the negative:", null, listOf("Nous ne travaillons pas le samedi.", "Nous pas travaillons le samedi.", "Nous travaillons ne pas.", "Nous ne travaillons le samedi."), 0, "ne...pas wraps the verb."),
             AssessmentQuestion("pl_a2_3", QuestionKind.LISTENING_CHOICE, "Listen to Pip:", "Allez tout droit, puis tournez à gauche.", listOf("Go straight, then turn left.", "Turn right at the café.", "Wait at the station.", "Pay by card."), 0, "Directions check."),
-            AssessmentQuestion("pl_a2_4", QuestionKind.FILL_BLANK, "« Elle ___ un croissant au beurre. »", null, listOf("voudrait", "voudrais", "vouloir", "avez"), 0, "3rd-person singular conditional.")
+            AssessmentQuestion("pl_a2_4", QuestionKind.FILL_BLANK, "« Je ne mange pas ___ fromage. »", null, listOf("de", "du", "des", "de la"), 0, "Negative partitive uses de.")
         )
         CefrLevel.B1 -> listOf(
             AssessmentQuestion("pl_b1_1", QuestionKind.FILL_BLANK, "« Hier, Sophie ___ à Lyon en train. » (aller)", null, listOf("est allée", "a allé", "est allé", "allait"), 0, "Aller takes être + feminine agreement."),
             AssessmentQuestion("pl_b1_2", QuestionKind.MULTIPLE_CHOICE, "Translate: 'This book is better than the other.'", null, listOf("Ce livre est meilleur que l'autre.", "Ce livre est plus bon que l'autre.", "Ce livre est mieux que l'autre.", "Ce livre est moins bien."), 0, "Meilleur is the comparative adjective."),
             AssessmentQuestion("pl_b1_3", QuestionKind.LISTENING_CHOICE, "Listen:", "Il neigeait quand je suis sorti de chez moi.", listOf("It was snowing when I left home.", "It will snow tomorrow.", "I stayed home because of snow.", "I bought a warm coat."), 0, "Imparfait vs passé composé."),
-            AssessmentQuestion("pl_b1_4", QuestionKind.FILL_BLANK, "« Demain, nous ___ au musée. » (futur proche)", null, listOf("allons aller", "sommes allés", "allions", "avons été"), 0, "Aller + infinitive.")
+            AssessmentQuestion("pl_b1_4", QuestionKind.FILL_BLANK, "« Depuis ___ habitez-vous ici ? »", null, listOf("quand", "quelles", "où", "qui"), 0, "Depuis quand asks how long.")
         )
         CefrLevel.B2 -> listOf(
             AssessmentQuestion("pl_b2_1", QuestionKind.FILL_BLANK, "« Tu as vu Paul ? Oui, je ___ ai parlé ce matin. »", null, listOf("lui", "le", "y", "en"), 0, "Parler à quelqu'un → lui."),
@@ -295,7 +436,7 @@ object FrenchAdvancedCurriculum {
         )
         CefrLevel.C1 -> listOf(
             AssessmentQuestion("pl_c1_1", QuestionKind.FILL_BLANK, "« Si elle ___ plus tôt, elle aurait vu le directeur. »", null, listOf("était arrivée", "est arrivée", "arrivait", "arrivera"), 0, "Si + plus-que-parfait → conditionnel passé."),
-            AssessmentQuestion("pl_c1_2", QuestionKind.MULTIPLE_CHOICE, "Correct same-subject purpose phrase:", null, listOf("Il s'entraîne afin de réussir.", "Il s'entraîne afin qu'il réussisse.", "Il s'entraîne pour que réussir.", "Il s'entraîne à moins de réussir."), 0, "Afin de + infinitive when subject matches."),
+            AssessmentQuestion("pl_c1_2", QuestionKind.MULTIPLE_CHOICE, "Purpose phrase with same subject:", null, listOf("Il s'entraîne afin de réussir.", "Il s'entraîne afin qu'il réussisse.", "Il s'entraîne pour que réussir.", "Il s'entraîne à moins de réussir."), 0, "Afin de + infinitive when subject matches."),
             AssessmentQuestion("pl_c1_3", QuestionKind.LISTENING_CHOICE, "Listen:", "Quoi qu'on en dise, cette réforme était indispensable.", listOf("Whatever people say, this reform was essential.", "Because everyone agreed, it passed.", "Although it failed, we tried.", "I should have voted earlier."), 0, "C1 concessive nuance."),
             AssessmentQuestion("pl_c1_4", QuestionKind.FILL_BLANK, "« ___ ce retard soit regrettable, nous poursuivons. »", null, listOf("Bien que", "Parce que", "Puisque", "Afin que"), 0, "Bien que + subjunctive.")
         )

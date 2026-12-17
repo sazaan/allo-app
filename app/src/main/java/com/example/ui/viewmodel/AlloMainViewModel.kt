@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.ai.FrenchAiService
 import com.example.data.AlloFirestoreRepository
 import com.example.data.FrenchCurriculumCatalog
+import com.example.data.InteractiveChallengeBuilder
+import com.example.data.SpacedRepetitionEngine
 import com.example.model.AssessmentQuestion
 import com.example.model.CefrLevel
 import com.example.model.CurriculumLesson
@@ -14,6 +16,9 @@ import com.example.model.DailyLog
 import com.example.model.ExamAttempt
 import com.example.model.LearnerProfile
 import com.example.model.SavedPhrase
+import com.example.model.SrsCardState
+import com.example.model.SrsDeckCard
+import com.example.model.SrsRating
 import com.example.model.UiState
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -45,6 +50,18 @@ sealed interface ActiveLearningSession {
         val bestCombo: Int = 0,
         val unit: CurriculumUnit? = null,
         val lesson: CurriculumLesson? = null,
+        val completed: Boolean = false,
+        val earnedXp: Int = 0,
+        val earnedPlumes: Int = 0
+    ) : ActiveLearningSession
+
+    data class SpacedRepetitionReview(
+        val cards: List<SrsDeckCard>,
+        val currentIndex: Int = 0,
+        val revealed: Boolean = false,
+        val reviewedCount: Int = 0,
+        val reQueuedKeys: Set<String> = emptySet(),
+        val updatedStates: Map<String, SrsCardState> = emptyMap(),
         val completed: Boolean = false,
         val earnedXp: Int = 0,
         val earnedPlumes: Int = 0
@@ -132,14 +149,17 @@ class AlloMainViewModel(
             initialValue = emptyList()
         )
 
-    private val _selectedCefr = MutableStateFlow(CefrLevel.A1)
-    val selectedCefr: StateFlow<CefrLevel> = _selectedCefr.asStateFlow()
+    private val _selectedCefr = MutableStateFlow<CefrLevel?>(null)
+    val selectedCefr: StateFlow<CefrLevel?> = _selectedCefr.asStateFlow()
 
     private val _learningSession = MutableStateFlow<ActiveLearningSession>(ActiveLearningSession.None)
     val learningSession: StateFlow<ActiveLearningSession> = _learningSession.asStateFlow()
 
     private val _isGeneratingAiQuestions = MutableStateFlow(false)
     val isGeneratingAiQuestions: StateFlow<Boolean> = _isGeneratingAiQuestions.asStateFlow()
+
+    private val _srsLocalOverrides = MutableStateFlow<Map<String, SrsCardState>>(emptyMap())
+    val srsLocalOverrides: StateFlow<Map<String, SrsCardState>> = _srsLocalOverrides.asStateFlow()
 
     private val _bannerMessage = MutableStateFlow<String?>(null)
     val bannerMessage: StateFlow<String?> = _bannerMessage.asStateFlow()
@@ -153,7 +173,7 @@ class AlloMainViewModel(
         }
     }
 
-    fun selectCefrLevel(level: CefrLevel) {
+    fun selectCefrLevel(level: CefrLevel?) {
         _selectedCefr.value = level
     }
 
@@ -182,7 +202,7 @@ class AlloMainViewModel(
             mode = AssessmentMode.LESSON_TEST,
             title = "Lesson Test • ${lesson.title}",
             cefr = lesson.cefr,
-            questions = lesson.testQuestions,
+            questions = InteractiveChallengeBuilder.enrichLessonQuestions(lesson, unit.lessons),
             unit = unit,
             lesson = lesson
         )
@@ -194,7 +214,7 @@ class AlloMainViewModel(
                 mode = AssessmentMode.UNIT_REVISION,
                 title = "Revision Test • ${unit.title}",
                 cefr = unit.cefr,
-                questions = unit.revisionTestQuestions,
+                questions = InteractiveChallengeBuilder.enrichUnitRevisionQuestions(unit),
                 unit = unit
             )
             return
@@ -258,6 +278,20 @@ class AlloMainViewModel(
         val newCorrect = if (isCorrect) s.correctCount + 1 else s.correctCount
         val newCombo = if (isCorrect) s.comboStreak + 1 else 0
         _learningSession.value = s.copy(
+            answerChecked = true,
+            correctCount = newCorrect,
+            comboStreak = newCombo,
+            bestCombo = maxOf(s.bestCombo, newCombo)
+        )
+    }
+
+    fun submitInteractiveAnswer(isCorrect: Boolean) {
+        val s = _learningSession.value as? ActiveLearningSession.Assessment ?: return
+        if (s.answerChecked || s.completed) return
+        val newCorrect = if (isCorrect) s.correctCount + 1 else s.correctCount
+        val newCombo = if (isCorrect) s.comboStreak + 1 else 0
+        _learningSession.value = s.copy(
+            selectedOptionIndex = if (isCorrect) 0 else -1,
             answerChecked = true,
             correctCount = newCorrect,
             comboStreak = newCombo,
@@ -354,7 +388,7 @@ class AlloMainViewModel(
                 scorePercent = scorePercent,
                 passed = passed,
                 cefrLevel = s.cefr.code,
-                nclcBand = if (s.cefr.ordinal >= 2) "NCLC ${s.cefr.ordinal + 3}" else "",
+                nclcBand = s.cefr.nclcRange,
                 feedbackSummary = "${s.correctCount}/${s.questions.size} correct • Best combo ${s.bestCombo}x",
                 userResponseSnippet = ""
             )
@@ -378,6 +412,109 @@ class AlloMainViewModel(
             earnedXp = 0,
             earnedPlumes = 0
         )
+    }
+
+    fun startSpacedRepetitionReview(profile: LearnerProfile) {
+        val mergedState = mergedSrsStateMap()
+        val queue = SpacedRepetitionEngine.buildDueQueue(
+            profile = profile,
+            savedPhrases = savedPhrasesState.value,
+            stateMap = mergedState,
+            maxCards = 12,
+            includeUpcomingIfEmpty = true
+        )
+        _learningSession.value = ActiveLearningSession.SpacedRepetitionReview(
+            cards = queue,
+            completed = queue.isEmpty()
+        )
+    }
+
+    fun revealSrsCard() {
+        val s = _learningSession.value as? ActiveLearningSession.SpacedRepetitionReview ?: return
+        if (s.completed || s.revealed) return
+        _learningSession.value = s.copy(revealed = true)
+    }
+
+    fun rateSrsCard(rating: SrsRating) {
+        val s = _learningSession.value as? ActiveLearningSession.SpacedRepetitionReview ?: return
+        if (s.completed) return
+        val card = s.cards.getOrNull(s.currentIndex) ?: return
+        val nextState = SpacedRepetitionEngine.applyRating(card.state, rating)
+
+        _srsLocalOverrides.value = _srsLocalOverrides.value + (card.cardKey to nextState)
+        val updatedSessionStates = s.updatedStates + (card.cardKey to nextState)
+
+        // Update SavedPhrase mastery flag in cloud if this card comes from Phrasebook
+        if (card.phraseId != null && (rating == SrsRating.EASY || rating == SrsRating.AGAIN)) {
+            viewModelScope.launch {
+                repository.togglePhraseMastered(
+                    userId = currentUserId,
+                    phraseId = card.phraseId,
+                    mastered = (rating == SrsRating.EASY)
+                )
+            }
+        }
+
+        val shouldRequeue = rating == SrsRating.AGAIN && card.cardKey !in s.reQueuedKeys
+        val nextCards = if (shouldRequeue) {
+            s.cards + card.copy(state = nextState)
+        } else {
+            s.cards
+        }
+        val nextReQueued = if (shouldRequeue) s.reQueuedKeys + card.cardKey else s.reQueuedKeys
+        val nextReviewedCount = s.reviewedCount + 1
+
+        if (s.currentIndex + 1 < nextCards.size) {
+            _learningSession.value = s.copy(
+                cards = nextCards,
+                currentIndex = s.currentIndex + 1,
+                revealed = false,
+                reviewedCount = nextReviewedCount,
+                reQueuedKeys = nextReQueued,
+                updatedStates = updatedSessionStates
+            )
+            return
+        }
+
+        val xp = (nextReviewedCount * 5).coerceIn(15, 65)
+        val plumes = if (nextReviewedCount >= 5) 15 else 8
+        _learningSession.value = s.copy(
+            cards = nextCards,
+            reviewedCount = nextReviewedCount,
+            reQueuedKeys = nextReQueued,
+            updatedStates = updatedSessionStates,
+            completed = true,
+            earnedXp = xp,
+            earnedPlumes = plumes
+        )
+
+        val fullMerged = mergedSrsStateMap() + updatedSessionStates
+        val snapshot = SpacedRepetitionEngine.serializeStateSnapshot(fullMerged)
+        viewModelScope.launch {
+            repository.recordLearningProgress(
+                userId = currentUserId,
+                xpDelta = xp,
+                plumesDelta = plumes,
+                studyMinutesDelta = (nextReviewedCount / 2).coerceAtLeast(2),
+                quizIncrement = 1
+            )
+            repository.saveExamAttempt(
+                userId = currentUserId,
+                attemptType = "QUIZ",
+                sectionCode = "SRS_REVIEW",
+                title = "Spaced Repetition ($nextReviewedCount cards)",
+                scorePercent = 100,
+                passed = true,
+                cefrLevel = card.cefrCode.takeIf { it in listOf("A1", "A2", "B1", "B2", "C1") } ?: "A1",
+                nclcBand = "SM-2 Sync",
+                feedbackSummary = "Reviewed $nextReviewedCount cards for long-term retention",
+                userResponseSnippet = snapshot
+            )
+        }
+    }
+
+    fun mergedSrsStateMap(): Map<String, SrsCardState> {
+        return SpacedRepetitionEngine.extractStateMap(examAttemptsState.value) + _srsLocalOverrides.value
     }
 
     fun closeLearningSession() {
