@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
@@ -20,6 +21,29 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    val envPaymentUrl = run {
+      val envVal = System.getenv("PAYMENT_BACKEND_BASE_URL")?.trim()?.trim('"')
+      if (!envVal.isNullOrEmpty()) {
+        envVal
+      } else {
+        listOf(".env", ".env.example").firstNotNullOfOrNull { name ->
+          val f = rootProject.file(name)
+          if (f.exists()) {
+            val props = Properties()
+            f.inputStream().use { props.load(it) }
+            props.getProperty("PAYMENT_BACKEND_BASE_URL")?.trim()?.trim('"')
+          } else {
+            null
+          }
+        }.orEmpty()
+      }
+    }
+    buildConfigField(
+      "String",
+      "PAYMENT_BACKEND_BASE_URL",
+      "\"${envPaymentUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+    )
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -76,6 +100,7 @@ secrets {
   propertiesFileName = ".env"
   defaultPropertiesFileName = ".env.example"
   ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
+  ignoreList.add("PAYMENT_BACKEND_BASE_URL")
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }

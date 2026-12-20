@@ -164,6 +164,50 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "UserEntitlement": {
+      "title": "UserEntitlement",
+      "description": "Server-managed subscription entitlement written exclusively by the payment verification backend (client read-only).",
+      "type": "object",
+      "properties": {
+        "planId": { "type": "string", "enum": ["pro_monthly", "pro_quarterly", "pro_annual"] },
+        "status": { "type": "string", "enum": ["FREE", "ACTIVE", "EXPIRED"] },
+        "provider": { "type": "string", "enum": ["ESEWA", "KHALTI", "SANDBOX"] },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "lastTransactionId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "planId",
+        "status",
+        "provider",
+        "expiresAt",
+        "lastTransactionId",
+        "updatedAt"
+      ]
+    },
+    "PaymentReceipt": {
+      "title": "PaymentReceipt",
+      "description": "Server-managed wallet payment receipt written exclusively by the payment verification backend (client read-only).",
+      "type": "object",
+      "properties": {
+        "planId": { "type": "string" },
+        "provider": { "type": "string", "enum": ["ESEWA", "KHALTI", "SANDBOX"] },
+        "amountNpr": { "type": "integer" },
+        "status": { "type": "string", "enum": ["VERIFIED", "PENDING", "FAILED"] },
+        "externalRef": { "type": "string" },
+        "durationDays": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "planId",
+        "provider",
+        "amountNpr",
+        "status",
+        "externalRef",
+        "durationDays",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -186,6 +230,14 @@
     "/users/{userId}/pronunciationProgress/{guideId}": {
       "schema": { "$ref": "#/entities/PronunciationProgress" },
       "description": "Owner-isolated pronunciation guide progress."
+    },
+    "/users/{userId}/entitlement/{docId}": {
+      "schema": { "$ref": "#/entities/UserEntitlement" },
+      "description": "Server-written subscription entitlement; owner read-only."
+    },
+    "/users/{userId}/paymentReceipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/PaymentReceipt" },
+      "description": "Server-written wallet payment receipts; owner read/list only."
     }
   }
 }

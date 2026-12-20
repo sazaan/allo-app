@@ -263,6 +263,20 @@ service cloud.firestore {
 
         allow delete: if isOwner(userId) && isValidId(guideId);
       }
+
+      // Server-managed subscription entitlement: owner read-only, all client writes denied.
+      match /entitlement/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if false;
+        allow write: if false;
+      }
+
+      // Server-managed payment receipts: owner can read/list own history, all client writes denied.
+      match /paymentReceipts/{receiptId} {
+        allow get: if isOwner(userId) && isValidId(receiptId);
+        allow list: if isOwner(userId);
+        allow write: if false;
+      }
     }
   }
 }

@@ -438,3 +438,94 @@ test("PronunciationProgress subcollection: create, update, guideId match, and li
 
   await assertSucceeds(pronCol.get());
 });
+
+test("Entitlement and paymentReceipts are owner-read-only and deny all client writes", async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const now = new Date(Date.now() - 5000);
+    const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    await db
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("entitlement")
+      .doc("current")
+      .set({
+        planId: "pro_monthly",
+        status: "ACTIVE",
+        provider: "ESEWA",
+        expiresAt: future,
+        lastTransactionId: "ALLO-ESW-TEST01",
+        updatedAt: now,
+      });
+    await db
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("paymentReceipts")
+      .doc("rcpt_1")
+      .set({
+        planId: "pro_monthly",
+        provider: "ESEWA",
+        amountNpr: 499,
+        status: "VERIFIED",
+        externalRef: "0001TEST",
+        durationDays: 30,
+        createdAt: now,
+      });
+  });
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+
+  // Owner can read own entitlement and list/read own receipts
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("entitlement").doc("current").get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("paymentReceipts").orderBy("createdAt", "desc").limit(30).get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("paymentReceipts").doc("rcpt_1").get()
+  );
+
+  // List query on entitlement is forbidden
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("entitlement").get()
+  );
+
+  // Owner CANNOT self-upgrade or forge receipts
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("entitlement").doc("current").set({
+      planId: "pro_annual",
+      status: "ACTIVE",
+      provider: "ESEWA",
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("entitlement").doc("current").update({
+      planId: "pro_annual",
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("entitlement").doc("current").delete()
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("paymentReceipts").doc("rcpt_fake").set({
+      planId: "pro_annual",
+      provider: "KHALTI",
+      amountNpr: 3999,
+      status: "VERIFIED",
+    })
+  );
+
+  // Cross-user and unauthenticated reads denied
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("entitlement").doc("current").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("paymentReceipts").get()
+  );
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("entitlement").doc("current").get()
+  );
+});

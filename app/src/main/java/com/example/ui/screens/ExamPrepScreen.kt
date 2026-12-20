@@ -94,6 +94,7 @@ import com.example.ui.components.FrenchAccentBar
 import com.example.ui.components.InteractiveAssessmentView
 import com.example.ui.components.PipMascot
 import com.example.ui.components.PipMood
+import com.example.ui.components.ProCrestBadge
 import com.example.ui.components.RegionalFrenchVoiceSelector
 import com.example.ui.components.TimedExamSimulatorView
 import com.example.ui.theme.BordeauxDeep
@@ -119,7 +120,9 @@ fun ExamPrepScreen(
     audioError: String?,
     frenchLocaleTag: String = "fr-FR",
     onSelectFrenchLocale: (String) -> Unit = {},
-    onPlayFrench: (String, Boolean) -> Unit
+    onPlayFrench: (String, Boolean) -> Unit,
+    isPro: Boolean = true,
+    onRequirePro: (headline: String, reason: String, featureTag: String) -> Unit = { _, _, _ -> }
 ) {
     val selectedExam by viewModel.selectedExam.collectAsStateWithLifecycle()
     val selectedCefr by viewModel.selectedExamCefr.collectAsStateWithLifecycle()
@@ -323,6 +326,48 @@ fun ExamPrepScreen(
             )
         }
 
+        if (!isPro) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = GoldSoftTint),
+                    border = BorderStroke(1.2.dp, GoldTertiary),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Exam Studio Preview", style = MaterialTheme.typography.titleSmall, color = Color(0xFF634817))
+                                ProCrestBadge()
+                            }
+                            Text(
+                                text = "Preview readiness & benchmarks for free. Upgrade to unlock timed mocks, CE/CO banks, and AI EE/EO grading.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                onRequirePro(
+                                    "Unlock TEF & TCF Exam Studio",
+                                    "Access full timed mocks, CE/CO banks, and AI examiner rubric grading for writing and speaking.",
+                                    "Exam Studio Pro"
+                                )
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = BordeauxPrimary),
+                            modifier = Modifier.height(48.dp)
+                        ) {
+                            Text("Upgrade")
+                        }
+                    }
+                }
+            }
+        }
+
         // Regional Accent Switcher (Paris fr-FR vs Québec fr-CA)
         item {
             RegionalFrenchVoiceSelector(
@@ -355,7 +400,10 @@ fun ExamPrepScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Button(
-                        onClick = { viewModel.startObjectiveExamSection("FULL_MOCK", useAiFresh = false, strictTimed = true) },
+                        onClick = {
+                            if (!isPro) onRequirePro("Unlock Full $selectedExam Mock", "Upgrade to Allo Pro for timed $selectedExam mock exams and NCLC scoring.", "Exam Studio Pro")
+                            else viewModel.startObjectiveExamSection("FULL_MOCK", useAiFresh = false, strictTimed = true)
+                        },
                         colors = ButtonDefaults.buttonColors(containerColor = BordeauxPrimary),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
@@ -365,11 +413,14 @@ fun ExamPrepScreen(
                     ) {
                         Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Start Timed Mock Exam")
+                        Text(if (isPro) "Start Timed Mock Exam" else "Unlock Timed Mock Exam")
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                         OutlinedButton(
-                            onClick = { viewModel.startObjectiveExamSection("FULL_MOCK", useAiFresh = false, strictTimed = false) },
+                            onClick = {
+                                if (!isPro) onRequirePro("Unlock Full $selectedExam Mock", "Upgrade to Allo Pro to practice full mock exams.", "Exam Studio Pro")
+                                else viewModel.startObjectiveExamSection("FULL_MOCK", useAiFresh = false, strictTimed = false)
+                            },
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -379,7 +430,10 @@ fun ExamPrepScreen(
                             Text("Untimed")
                         }
                         FilledTonalButton(
-                            onClick = { viewModel.startObjectiveExamSection("FULL_MOCK", useAiFresh = true, strictTimed = true) },
+                            onClick = {
+                                if (!isPro) onRequirePro("Unlock AI Fresh Mocks", "Upgrade to Allo Pro for fresh AI-generated TEF/TCF exams.", "Exam Studio Pro")
+                                else viewModel.startObjectiveExamSection("FULL_MOCK", useAiFresh = true, strictTimed = true)
+                            },
                             enabled = !isLoadingAi,
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.filledTonalButtonColors(
@@ -413,9 +467,18 @@ fun ExamPrepScreen(
                 subtitle = "Notices, editorials & connectors at $selectedCefr.",
                 currentScore = profile.readingScore.toInt(),
                 isLoadingAi = isLoadingAi,
-                onStartTimed = { viewModel.startObjectiveExamSection("CE", useAiFresh = false, strictTimed = true) },
-                onStartStandard = { viewModel.startObjectiveExamSection("CE", useAiFresh = false, strictTimed = false) },
-                onStartAiFresh = { viewModel.startObjectiveExamSection("CE", useAiFresh = true, strictTimed = false) },
+                onStartTimed = {
+                    if (!isPro) onRequirePro("Unlock $selectedExam Reading (CE)", "Upgrade to Allo Pro for full CE timed simulations.", "CE Reading Pro")
+                    else viewModel.startObjectiveExamSection("CE", useAiFresh = false, strictTimed = true)
+                },
+                onStartStandard = {
+                    if (!isPro) onRequirePro("Unlock $selectedExam Reading (CE)", "Upgrade to Allo Pro for full CE question banks.", "CE Reading Pro")
+                    else viewModel.startObjectiveExamSection("CE", useAiFresh = false, strictTimed = false)
+                },
+                onStartAiFresh = {
+                    if (!isPro) onRequirePro("Unlock AI Fresh CE", "Upgrade to Allo Pro for fresh AI reading drills.", "CE Reading Pro")
+                    else viewModel.startObjectiveExamSection("CE", useAiFresh = true, strictTimed = false)
+                },
                 testTagPrefix = "ce"
             )
         }
@@ -429,9 +492,18 @@ fun ExamPrepScreen(
                 subtitle = "Audio clips & debates at $selectedCefr (max 2 replays in Timed).",
                 currentScore = profile.listeningScore.toInt(),
                 isLoadingAi = isLoadingAi,
-                onStartTimed = { viewModel.startObjectiveExamSection("CO", useAiFresh = false, strictTimed = true) },
-                onStartStandard = { viewModel.startObjectiveExamSection("CO", useAiFresh = false, strictTimed = false) },
-                onStartAiFresh = { viewModel.startObjectiveExamSection("CO", useAiFresh = true, strictTimed = false) },
+                onStartTimed = {
+                    if (!isPro) onRequirePro("Unlock $selectedExam Listening (CO)", "Upgrade to Allo Pro for timed CO listening simulations.", "CO Listening Pro")
+                    else viewModel.startObjectiveExamSection("CO", useAiFresh = false, strictTimed = true)
+                },
+                onStartStandard = {
+                    if (!isPro) onRequirePro("Unlock $selectedExam Listening (CO)", "Upgrade to Allo Pro for full CO audio banks.", "CO Listening Pro")
+                    else viewModel.startObjectiveExamSection("CO", useAiFresh = false, strictTimed = false)
+                },
+                onStartAiFresh = {
+                    if (!isPro) onRequirePro("Unlock AI Fresh CO", "Upgrade to Allo Pro for fresh AI listening drills.", "CO Listening Pro")
+                    else viewModel.startObjectiveExamSection("CO", useAiFresh = true, strictTimed = false)
+                },
                 testTagPrefix = "co"
             )
         }
@@ -456,7 +528,10 @@ fun ExamPrepScreen(
                     }
                     filteredWriting.forEachIndexed { idx, task ->
                         Surface(
-                            onClick = { activeWritingTask = task },
+                            onClick = {
+                                if (!isPro) onRequirePro("Unlock AI Writing Grading (EE)", "Upgrade to Allo Pro for full TEF/TCF writing prompts and AI examiner rubric grading.", "EE Writing Pro")
+                                else activeWritingTask = task
+                            },
                             shape = RoundedCornerShape(14.dp),
                             color = BordeauxSoftTint.copy(alpha = 0.4f),
                             modifier = Modifier
@@ -500,7 +575,10 @@ fun ExamPrepScreen(
                     }
                     filteredSpeaking.forEach { task ->
                         Surface(
-                            onClick = { activeSpeakingTask = task },
+                            onClick = {
+                                if (!isPro) onRequirePro("Unlock AI Speaking Grading (EO)", "Upgrade to Allo Pro for full TEF/TCF speaking prompts and AI examiner feedback.", "EO Speaking Pro")
+                                else activeSpeakingTask = task
+                            },
                             shape = RoundedCornerShape(14.dp),
                             color = SageSoftTint.copy(alpha = 0.5f),
                             modifier = Modifier

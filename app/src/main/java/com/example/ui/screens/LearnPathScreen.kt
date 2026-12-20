@@ -97,6 +97,7 @@ import com.example.ui.components.LessonClassroomView
 import com.example.ui.components.MistakesReviewView
 import com.example.ui.components.PipMascot
 import com.example.ui.components.PipMood
+import com.example.ui.components.ProCrestBadge
 import com.example.ui.components.SpacedRepetitionReviewView
 import com.example.ui.components.TactileButton3D
 import com.example.ui.theme.BordeauxDeep
@@ -124,7 +125,9 @@ fun LearnPathScreen(
     isListening: Boolean = false,
     partialTranscript: String = "",
     onPlayFrench: (String, Boolean) -> Unit,
-    onCaptureFrench: ((String) -> Unit) -> Unit = {}
+    onCaptureFrench: ((String) -> Unit) -> Unit = {},
+    isPro: Boolean = true,
+    onRequirePro: (headline: String, reason: String, featureTag: String) -> Unit = { _, _, _ -> }
 ) {
     val selectedCefr by viewModel.selectedCefr.collectAsStateWithLifecycle()
     val learningSession by viewModel.learningSession.collectAsStateWithLifecycle()
@@ -265,7 +268,17 @@ fun LearnPathScreen(
                 profile = profile,
                 isPipSpeaking = isPipSpeaking,
                 nextRecommended = nextRecommended,
-                onContinueNext = { pair -> viewModel.startLesson(pair.first, pair.second) },
+                onContinueNext = { pair ->
+                    if (!isPro && pair.first.cefr != CefrLevel.A1) {
+                        onRequirePro(
+                            "Unlock ${pair.first.cefr.code} Courses",
+                            "Free plans include the complete A1 foundation. Upgrade to Allo Pro to unlock A2–C2 lessons, teaching guides, and unit trophies.",
+                            "CEFR ${pair.first.cefr.code}"
+                        )
+                    } else {
+                        viewModel.startLesson(pair.first, pair.second)
+                    }
+                },
                 onPlayFrench = onPlayFrench,
                 onSavePhrase = {
                     viewModel.saveWordOfDay(
@@ -416,11 +429,13 @@ fun LearnPathScreen(
                     }
                     items(CefrLevel.entries) { level ->
                         val isSelected = level == selectedCefr
-                        val unlocked = level == CefrLevel.A1 ||
-                            level.code in profile.unlockedCefrLevels ||
-                            FrenchCurriculumCatalog.unitsForLevel(level).any {
-                                FrenchCurriculumCatalog.isUnitUnlocked(it, profile)
-                            }
+                        val unlocked = (isPro || level == CefrLevel.A1) && (
+                            level == CefrLevel.A1 ||
+                                level.code in profile.unlockedCefrLevels ||
+                                FrenchCurriculumCatalog.unitsForLevel(level).any {
+                                    FrenchCurriculumCatalog.isUnitUnlocked(it, profile)
+                                }
+                            )
                         FilterChip(
                             selected = isSelected,
                             onClick = { viewModel.selectCefrLevel(level) },
@@ -462,9 +477,12 @@ fun LearnPathScreen(
         // Visible CEFR Level Sections + Airy Unit Banners & Open Stepping-Stone Paths
         visibleLevels.forEach { level ->
             val levelUnits = FrenchCurriculumCatalog.unitsForLevel(level)
-            val levelUnlocked = level == CefrLevel.A1 ||
-                (level.code in profile.unlockedCefrLevels) ||
-                levelUnits.any { FrenchCurriculumCatalog.isUnitUnlocked(it, profile) }
+            val tierLocked = !isPro && level != CefrLevel.A1
+            val levelUnlocked = !tierLocked && (
+                level == CefrLevel.A1 ||
+                    (level.code in profile.unlockedCefrLevels) ||
+                    levelUnits.any { FrenchCurriculumCatalog.isUnitUnlocked(it, profile) }
+                )
             val levelLessonsCount = levelUnits.sumOf { it.lessons.size }
             val levelCompletedCount = levelUnits.sumOf { u ->
                 u.lessons.count { it.id in profile.completedLessonIds }
@@ -474,9 +492,20 @@ fun LearnPathScreen(
                 CefrLevelHeaderSection(
                     level = level,
                     unlocked = levelUnlocked,
+                    tierLocked = tierLocked,
                     completedLessons = levelCompletedCount,
                     totalLessons = levelLessonsCount,
-                    onJumpAhead = { viewModel.startPlacementJumpTest(level) }
+                    onJumpAhead = {
+                        if (tierLocked) {
+                            onRequirePro(
+                                "Unlock ${level.code} • ${level.nclcRange}",
+                                "Your Free plan includes every A1 lesson. Upgrade to Allo Pro to unlock all A2–C2 levels (26 units / 123 lessons).",
+                                "CEFR ${level.code}"
+                            )
+                        } else {
+                            viewModel.startPlacementJumpTest(level)
+                        }
+                    }
                 )
             }
 
@@ -484,9 +513,30 @@ fun LearnPathScreen(
                 UnitPathSection(
                     unit = unit,
                     profile = profile,
+                    tierLocked = tierLocked,
                     isGeneratingAi = isGeneratingAi,
-                    onStartLesson = { lesson -> viewModel.startLesson(unit, lesson) },
-                    onStartUnitRevision = { useAi -> viewModel.startUnitRevisionTest(unit, useAi) },
+                    onStartLesson = { lesson ->
+                        if (tierLocked) {
+                            onRequirePro(
+                                "Unlock ${unit.cefr.code} • ${unit.title}",
+                                "Upgrade to Allo Pro with eSewa or Khalti to study A2–C2 lessons, grammar guides, and full unit revisions.",
+                                "Allo Pro Curriculum"
+                            )
+                        } else {
+                            viewModel.startLesson(unit, lesson)
+                        }
+                    },
+                    onStartUnitRevision = { useAi ->
+                        if (tierLocked) {
+                            onRequirePro(
+                                "Unlock ${unit.cefr.code} Revisions",
+                                "Upgrade to Allo Pro to take A2–C2 unit revision exams and unlock trophies.",
+                                "CEFR ${unit.cefr.code}"
+                            )
+                        } else {
+                            viewModel.startUnitRevisionTest(unit, useAi)
+                        }
+                    },
                     onPlayFrench = onPlayFrench
                 )
             }
@@ -500,6 +550,7 @@ fun LearnPathScreen(
 private fun CefrLevelHeaderSection(
     level: CefrLevel,
     unlocked: Boolean,
+    tierLocked: Boolean = false,
     completedLessons: Int,
     totalLessons: Int,
     onJumpAhead: () -> Unit
@@ -516,11 +567,19 @@ private fun CefrLevelHeaderSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = level.label,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (unlocked) BordeauxPrimary else Color(0xFF634817)
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = level.label,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (unlocked) BordeauxPrimary else Color(0xFF634817)
+                        )
+                        if (tierLocked) {
+                            ProCrestBadge(label = "PRO")
+                        }
+                    }
                     Text(
                         text = "${level.nclcRange} • ${level.certificationFocus}",
                         style = MaterialTheme.typography.bodySmall,
@@ -544,9 +603,13 @@ private fun CefrLevelHeaderSection(
                         .height(48.dp)
                         .testTag("jump_ahead_button_${level.code}")
                 ) {
-                    Icon(Icons.Rounded.FastForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(
+                        imageVector = if (tierLocked) Icons.Rounded.Lock else Icons.Rounded.FastForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(Modifier.width(6.dp))
-                    Text("Test Out to Unlock ${level.code}")
+                    Text(if (tierLocked) "Unlock ${level.code} with Allo Pro" else "Test Out to Unlock ${level.code}")
                 }
             }
         }
@@ -666,12 +729,13 @@ private fun PipHeroCard(
 private fun UnitPathSection(
     unit: CurriculumUnit,
     profile: LearnerProfile,
+    tierLocked: Boolean = false,
     isGeneratingAi: Boolean,
     onStartLesson: (CurriculumLesson) -> Unit,
     onStartUnitRevision: (Boolean) -> Unit,
     onPlayFrench: (String, Boolean) -> Unit
 ) {
-    val unitUnlocked = FrenchCurriculumCatalog.isUnitUnlocked(unit, profile)
+    val unitUnlocked = !tierLocked && FrenchCurriculumCatalog.isUnitUnlocked(unit, profile)
     val revisionUnlocked = FrenchCurriculumCatalog.isUnitRevisionUnlocked(unit, profile)
     val revisionPassed = unit.id in profile.passedUnitRevisionIds
     val completedCount = unit.lessons.count { it.id in profile.completedLessonIds }

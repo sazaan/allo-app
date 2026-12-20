@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -63,6 +64,8 @@ import com.example.ui.theme.SuccessSage
 
 @Composable
 fun ConjugationLabSection(
+    isPro: Boolean = true,
+    onRequirePro: (FrenchTense?) -> Unit = {},
     onPlayFrench: (String, Boolean) -> Unit,
     onLogMistake: (cefr: String, sourceTitle: String, prompt: String, correctAnswer: String, explanation: String) -> Unit,
     onDrillCompleted: (title: String, cefr: String, scorePercent: Int) -> Unit
@@ -95,10 +98,17 @@ fun ConjugationLabSection(
             // Tense Selector
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(FrenchTense.entries) { tense ->
+                    val tenseAllowed = isPro || tense == FrenchTense.PRESENT
                     FilterChip(
                         selected = selectedTense == tense,
-                        onClick = { selectedTense = tense },
+                        onClick = {
+                            if (tenseAllowed) selectedTense = tense
+                            else onRequirePro(tense)
+                        },
                         label = { Text("${tense.label} (${tense.cefr})", fontWeight = FontWeight.SemiBold) },
+                        leadingIcon = if (!tenseAllowed) {
+                            { Icon(Icons.Rounded.Lock, contentDescription = "Pro tense", modifier = Modifier.size(14.dp)) }
+                        } else null,
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = BordeauxPrimary,
                             selectedLabelColor = CreamCard
@@ -214,6 +224,8 @@ fun ConjugationLabSection(
             }
         } else {
             ConjugationSprintDrill(
+                isPro = isPro,
+                onRequirePro = onRequirePro,
                 selectedTenseFilter = selectedTense,
                 onSelectTenseFilter = { selectedTense = it },
                 onPlayFrench = onPlayFrench,
@@ -226,6 +238,8 @@ fun ConjugationLabSection(
 
 @Composable
 private fun ConjugationSprintDrill(
+    isPro: Boolean,
+    onRequirePro: (FrenchTense?) -> Unit,
     selectedTenseFilter: FrenchTense,
     onSelectTenseFilter: (FrenchTense) -> Unit,
     onPlayFrench: (String, Boolean) -> Unit,
@@ -236,7 +250,7 @@ private fun ConjugationSprintDrill(
     var roundKey by remember { mutableIntStateOf(0) }
     val drills = remember(selectedTenseFilter, mixAllTenses, roundKey) {
         VerbConjugationCatalog.generateDrillItems(
-            tenseFilter = if (mixAllTenses) null else selectedTenseFilter,
+            tenseFilter = if (mixAllTenses && isPro) null else selectedTenseFilter,
             count = 6
         )
     }
@@ -251,9 +265,15 @@ private fun ConjugationSprintDrill(
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 FilterChip(
-                    selected = mixAllTenses,
-                    onClick = { mixAllTenses = !mixAllTenses },
+                    selected = mixAllTenses && isPro,
+                    onClick = {
+                        if (isPro) mixAllTenses = !mixAllTenses
+                        else onRequirePro(null)
+                    },
                     label = { Text("All Tenses Mix") },
+                    leadingIcon = if (!isPro) {
+                        { Icon(Icons.Rounded.Lock, contentDescription = "Pro feature", modifier = Modifier.size(14.dp)) }
+                    } else null,
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = BordeauxPrimary,
                         selectedLabelColor = CreamCard
@@ -262,13 +282,21 @@ private fun ConjugationSprintDrill(
                 )
             }
             items(FrenchTense.entries) { tense ->
+                val tenseAllowed = isPro || tense == FrenchTense.PRESENT
                 FilterChip(
-                    selected = !mixAllTenses && selectedTenseFilter == tense,
+                    selected = !(mixAllTenses && isPro) && selectedTenseFilter == tense,
                     onClick = {
-                        mixAllTenses = false
-                        onSelectTenseFilter(tense)
+                        if (tenseAllowed) {
+                            mixAllTenses = false
+                            onSelectTenseFilter(tense)
+                        } else {
+                            onRequirePro(tense)
+                        }
                     },
                     label = { Text(tense.label) },
+                    leadingIcon = if (!tenseAllowed) {
+                        { Icon(Icons.Rounded.Lock, contentDescription = "Pro tense", modifier = Modifier.size(14.dp)) }
+                    } else null,
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = SageDeep,
                         selectedLabelColor = CreamCard

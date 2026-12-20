@@ -72,10 +72,13 @@ import com.example.model.BoutiqueItem
 import com.example.model.DailyLog
 import com.example.model.ExamAttempt
 import com.example.model.LearnerProfile
+import com.example.model.PaymentReceipt
 import com.example.model.SavedPhrase
+import com.example.model.UserEntitlement
 import com.example.notifications.StudyReminderScheduler
 import com.example.ui.components.PipMascot
 import com.example.ui.components.PipMood
+import com.example.ui.components.PlanAndBillingCard
 import com.example.ui.theme.BordeauxPrimary
 import com.example.ui.theme.BordeauxSoftTint
 import com.example.ui.theme.CreamCard
@@ -96,7 +99,12 @@ fun ProgressAndShopScreen(
     examAttempts: List<ExamAttempt>,
     onPlayFrench: (String, Boolean) -> Unit,
     onRetakeOnboarding: () -> Unit = {},
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    entitlement: UserEntitlement = UserEntitlement(),
+    receipts: List<PaymentReceipt> = emptyList(),
+    isSandboxMode: Boolean = true,
+    onOpenPaywall: () -> Unit = {},
+    onResetSandboxToFree: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val todayKey = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) }
@@ -221,6 +229,17 @@ fun ProgressAndShopScreen(
 
         when (subTab) {
             0 -> {
+                // Subscription Plan, Expiry & Wallet Receipts
+                item {
+                    PlanAndBillingCard(
+                        entitlement = entitlement,
+                        receipts = receipts,
+                        isSandboxMode = isSandboxMode,
+                        onOpenPaywall = onOpenPaywall,
+                        onResetSandboxToFree = onResetSandboxToFree
+                    )
+                }
+
                 // Daily Streak & 7-Day Activity Bar Chart
                 item {
                     Card(

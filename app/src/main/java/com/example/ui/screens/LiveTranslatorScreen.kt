@@ -62,10 +62,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.model.DailyAiQuotaStatus
 import com.example.model.LearnerProfile
 import com.example.model.LiveTranslationTurn
 import com.example.ui.components.PipMascot
 import com.example.ui.components.PipMood
+import com.example.ui.components.QuotaRemainingPill
 import com.example.ui.theme.BordeauxDeep
 import com.example.ui.theme.BordeauxPrimary
 import com.example.ui.theme.BordeauxSoftTint
@@ -82,7 +84,10 @@ fun LiveTranslatorScreen(
     isListening: Boolean,
     isPipSpeaking: Boolean,
     partialTranscript: String,
-    audioError: String?
+    audioError: String?,
+    quotaStatus: DailyAiQuotaStatus? = null,
+    onQuotaConsumed: () -> Unit = {},
+    onUpgradeClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val turns by viewModel.turns.collectAsStateWithLifecycle()
@@ -102,10 +107,21 @@ fun LiveTranslatorScreen(
         }
     }
 
+    fun tryTranslate(raw: String, sourceIsFrench: Boolean, clearInput: Boolean = false) {
+        if (quotaStatus != null && !quotaStatus.isAllowed) {
+            onUpgradeClick()
+            return
+        }
+        viewModel.translateText(raw, sourceIsFrench)
+        onQuotaConsumed()
+        if (clearInput) typedInput = ""
+    }
+
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
+            onQuotaConsumed()
             viewModel.startVoiceTurn(pendingVoiceFrench)
         } else {
             showKeyboard = true
@@ -117,12 +133,17 @@ fun LiveTranslatorScreen(
             viewModel.stopVoiceTurn()
             return
         }
+        if (quotaStatus != null && !quotaStatus.isAllowed) {
+            onUpgradeClick()
+            return
+        }
         pendingVoiceFrench = sourceIsFrench
         val hasPerm = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.RECORD_AUDIO
         ) == PackageManager.PERMISSION_GRANTED
         if (hasPerm) {
+            onQuotaConsumed()
             viewModel.startVoiceTurn(sourceIsFrench)
         } else {
             micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
@@ -188,6 +209,21 @@ fun LiveTranslatorScreen(
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
+
+        if (quotaStatus != null && !quotaStatus.isPro) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.End
+            ) {
+                QuotaRemainingPill(
+                    status = quotaStatus,
+                    onUpgradeClick = onUpgradeClick,
+                    testTag = "translator_quota_pill"
+                )
+            }
+        }
 
         // Combined Error Banner
         val activeError = vmError ?: audioError
@@ -259,7 +295,7 @@ fun LiveTranslatorScreen(
             if (turns.isEmpty()) {
                 item {
                     EmptyTranslatorState(
-                        onTryExample = { en -> viewModel.translateText(en, sourceIsFrench = false) }
+                        onTryExample = { en -> tryTranslate(en, sourceIsFrench = false, clearInput = false) }
                     )
                 }
             } else {
@@ -318,8 +354,7 @@ fun LiveTranslatorScreen(
                             onClick = {
                                 val txt = typedInput.trim()
                                 if (txt.isNotEmpty()) {
-                                    viewModel.translateText(txt, activeSourceIsFrench)
-                                    typedInput = ""
+                                    tryTranslate(txt, activeSourceIsFrench, clearInput = true)
                                 }
                             },
                             enabled = !isTranslating && typedInput.isNotBlank(),

@@ -64,11 +64,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.model.DailyAiQuotaStatus
 import com.example.model.LearnerProfile
 import com.example.model.PipChatMessage
 import com.example.model.PipConversationScenario
 import com.example.ui.components.PipMascot
 import com.example.ui.components.PipMood
+import com.example.ui.components.QuotaRemainingPill
 import com.example.ui.theme.BordeauxDeep
 import com.example.ui.theme.BordeauxPrimary
 import com.example.ui.theme.BordeauxSoftTint
@@ -86,7 +88,10 @@ fun PipConversationView(
     isPipSpeaking: Boolean,
     partialTranscript: String,
     audioError: String?,
-    onPlayFrench: (String, Boolean) -> Unit
+    onPlayFrench: (String, Boolean) -> Unit,
+    quotaStatus: DailyAiQuotaStatus? = null,
+    onQuotaConsumed: () -> Unit = {},
+    onUpgradeClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scenario by viewModel.scenario.collectAsStateWithLifecycle()
@@ -106,10 +111,23 @@ fun PipConversationView(
         }
     }
 
+    fun trySendMessage(raw: String, clearDraft: Boolean = false) {
+        if (quotaStatus != null && !quotaStatus.isAllowed) {
+            onUpgradeClick()
+            return
+        }
+        viewModel.sendUserMessage(raw)
+        onQuotaConsumed()
+        if (clearDraft) draft = ""
+    }
+
     val micPermLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) viewModel.startVoiceTurn()
+        if (granted) {
+            onQuotaConsumed()
+            viewModel.startVoiceTurn()
+        }
     }
 
     fun onMicPressed() {
@@ -117,11 +135,20 @@ fun PipConversationView(
             viewModel.stopVoiceTurn()
             return
         }
+        if (quotaStatus != null && !quotaStatus.isAllowed) {
+            onUpgradeClick()
+            return
+        }
         val hasPerm = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.RECORD_AUDIO
         ) == PackageManager.PERMISSION_GRANTED
-        if (hasPerm) viewModel.startVoiceTurn() else micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        if (hasPerm) {
+            onQuotaConsumed()
+            viewModel.startVoiceTurn()
+        } else {
+            micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
     }
 
     val latestSuggestions = remember(messages) {
@@ -231,6 +258,21 @@ fun PipConversationView(
             }
         }
 
+        if (quotaStatus != null && !quotaStatus.isPro) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.End
+            ) {
+                QuotaRemainingPill(
+                    status = quotaStatus,
+                    onUpgradeClick = onUpgradeClick,
+                    testTag = "pip_chat_quota_pill"
+                )
+            }
+        }
+
         val err = vmError ?: audioError
         AnimatedVisibility(visible = err != null) {
             Surface(
@@ -317,7 +359,7 @@ fun PipConversationView(
             ) {
                 items(latestSuggestions) { suggestion ->
                     Surface(
-                        onClick = { viewModel.sendUserMessage(suggestion) },
+                        onClick = { trySendMessage(suggestion, clearDraft = false) },
                         shape = RoundedCornerShape(50),
                         color = CreamCard,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
@@ -376,8 +418,7 @@ fun PipConversationView(
                     onClick = {
                         val txt = draft.trim()
                         if (txt.isNotEmpty()) {
-                            viewModel.sendUserMessage(txt)
-                            draft = ""
+                            trySendMessage(txt, clearDraft = true)
                         }
                     },
                     enabled = !isSending && draft.isNotBlank(),

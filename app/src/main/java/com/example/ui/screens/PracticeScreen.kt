@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Quiz
@@ -77,6 +78,7 @@ import com.example.data.CulturalNotesCatalog
 import com.example.data.PracticeAndExamCatalog
 import com.example.model.CefrLevel
 import com.example.model.CulturalNote
+import com.example.model.DailyAiQuotaStatus
 import com.example.model.LearnerProfile
 import com.example.model.PronunciationGuide
 import com.example.model.PronunciationProgress
@@ -86,6 +88,8 @@ import com.example.ui.components.DictationPracticeSection
 import com.example.ui.components.InteractiveAssessmentView
 import com.example.ui.components.PipMascot
 import com.example.ui.components.PipMood
+import com.example.ui.components.ProCrestBadge
+import com.example.ui.components.QuotaRemainingPill
 import com.example.ui.components.RegionalFrenchVoiceSelector
 import com.example.ui.theme.BordeauxDeep
 import com.example.ui.theme.BordeauxPrimary
@@ -112,7 +116,13 @@ fun PracticeScreen(
     frenchLocaleTag: String = "fr-FR",
     onSelectFrenchLocale: (String) -> Unit = {},
     onPlayFrench: (String, Boolean) -> Unit,
-    onCaptureFrench: ((String) -> Unit) -> Unit = {}
+    onCaptureFrench: ((String) -> Unit) -> Unit = {},
+    isPro: Boolean = true,
+    pipChatQuota: DailyAiQuotaStatus? = null,
+    aiQuizQuota: DailyAiQuotaStatus? = null,
+    onConsumePipChatQuota: () -> Unit = {},
+    onConsumeAiQuizQuota: () -> Unit = {},
+    onRequirePro: (headline: String, reason: String, featureTag: String) -> Unit = { _, _, _ -> }
 ) {
     val quizState by viewModel.quizState.collectAsStateWithLifecycle()
     val isLoadingQuiz by viewModel.isLoadingQuiz.collectAsStateWithLifecycle()
@@ -169,7 +179,7 @@ fun PracticeScreen(
     var audioSubMode by remember { mutableIntStateOf(0) } // 0 = Dictée Lab, 1 = Pronunciation
     var selectedTopic by remember { mutableStateOf(PracticeAndExamCatalog.quizTopics.first()) }
     var selectedCefr by remember { mutableStateOf("A2") }
-    var selectedCultureCefr by remember { mutableStateOf<CefrLevel?>(null) }
+    var selectedCultureCefr by remember(isPro) { mutableStateOf<CefrLevel?>(if (isPro) null else CefrLevel.A1) }
     var selectedCultureCategory by remember { mutableStateOf<String?>(null) }
 
     if (subTab == 0) {
@@ -196,7 +206,16 @@ fun PracticeScreen(
                 isPipSpeaking = isPipSpeaking,
                 partialTranscript = partialTranscript,
                 audioError = audioError,
-                onPlayFrench = onPlayFrench
+                onPlayFrench = onPlayFrench,
+                quotaStatus = pipChatQuota,
+                onQuotaConsumed = onConsumePipChatQuota,
+                onUpgradeClick = {
+                    onRequirePro(
+                        "Unlimited Pip Chat",
+                        "Free plans include 5 Pip conversation turns per day. Upgrade to Allo Pro for unlimited speaking practice.",
+                        "Daily AI Quota"
+                    )
+                }
             )
         }
         return
@@ -344,8 +363,37 @@ fun PracticeScreen(
                             ) {
                                 Text("Start Quick Quiz")
                             }
+                            if (aiQuizQuota != null && !aiQuizQuota.isPro) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    QuotaRemainingPill(
+                                        status = aiQuizQuota,
+                                        onUpgradeClick = {
+                                            onRequirePro(
+                                                "Unlimited AI Quizzes",
+                                                "Free plans include 1 fresh AI-generated quiz per day. Upgrade to Allo Pro for unlimited custom quizzes.",
+                                                "Daily AI Quota"
+                                            )
+                                        },
+                                        testTag = "ai_quiz_quota_pill"
+                                    )
+                                }
+                            }
                             FilledTonalButton(
-                                onClick = { viewModel.startAiQuiz(selectedTopic, selectedCefr) },
+                                onClick = {
+                                    if (aiQuizQuota != null && !aiQuizQuota.isAllowed) {
+                                        onRequirePro(
+                                            "Unlimited AI Quizzes",
+                                            "You've used today's free fresh AI quiz. Upgrade to Allo Pro for unlimited quizzes across A1–C2.",
+                                            "Daily AI Quota"
+                                        )
+                                    } else {
+                                        onConsumeAiQuizQuota()
+                                        viewModel.startAiQuiz(selectedTopic, selectedCefr)
+                                    }
+                                },
                                 enabled = !isLoadingQuiz,
                                 shape = RoundedCornerShape(16.dp),
                                 colors = ButtonDefaults.filledTonalButtonColors(
@@ -374,6 +422,15 @@ fun PracticeScreen(
         } else if (subTab == 2) {
             item {
                 ConjugationLabSection(
+                    isPro = isPro,
+                    onRequirePro = { tense ->
+                        val label = tense?.label ?: "All Tenses Mix"
+                        onRequirePro(
+                            "Unlock $label & All 6 Tenses",
+                            "Free plans include Présent tense drills. Upgrade to Allo Pro to master all 20 verbs × 6 tenses including Conditionnel & Subjonctif.",
+                            "Conjugation Lab Pro"
+                        )
+                    },
                     onPlayFrench = onPlayFrench,
                     onLogMistake = { cefr, sourceTitle, prompt, correctAnswer, explanation ->
                         viewModel.logStudyMistake(cefr, sourceTitle, prompt, correctAnswer, explanation)
@@ -411,6 +468,15 @@ fun PracticeScreen(
             if (audioSubMode == 0) {
                 item {
                     DictationPracticeSection(
+                        isPro = isPro,
+                        onRequirePro = { level ->
+                            val lbl = level?.code ?: "A1–C2"
+                            onRequirePro(
+                                "Unlock $lbl Dictées",
+                                "Free plans include A1 dictation practice (4 sentences). Upgrade to Allo Pro for all 24 A1–C2 dictations.",
+                                "La Dictée Pro"
+                            )
+                        },
                         currentLocaleTag = frenchLocaleTag,
                         onSelectLocale = onSelectFrenchLocale,
                         onPlayFrench = onPlayFrench,
@@ -497,9 +563,19 @@ fun PracticeScreen(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item {
                             FilterChip(
-                                selected = selectedCultureCefr == null,
-                                onClick = { selectedCultureCefr = null },
+                                selected = isPro && selectedCultureCefr == null,
+                                onClick = {
+                                    if (isPro) selectedCultureCefr = null
+                                    else onRequirePro(
+                                        "Unlock All 26 Cultural Notes",
+                                        "Free plans include A1 Francophone cultural notes. Upgrade to Allo Pro for all 26 A1–C2 notes.",
+                                        "Cultural Notes Pro"
+                                    )
+                                },
                                 label = { Text("All Levels", fontWeight = FontWeight.SemiBold) },
+                                leadingIcon = if (!isPro) {
+                                    { Icon(Icons.Rounded.Lock, contentDescription = "Pro cultural notes", modifier = Modifier.size(14.dp)) }
+                                } else null,
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = BordeauxPrimary,
                                     selectedLabelColor = CreamCard
@@ -508,10 +584,24 @@ fun PracticeScreen(
                             )
                         }
                         items(CefrLevel.entries) { level ->
+                            val allowed = isPro || level == CefrLevel.A1
                             FilterChip(
                                 selected = selectedCultureCefr == level,
-                                onClick = { selectedCultureCefr = if (selectedCultureCefr == level) null else level },
+                                onClick = {
+                                    if (allowed) {
+                                        selectedCultureCefr = if (isPro && selectedCultureCefr == level) null else level
+                                    } else {
+                                        onRequirePro(
+                                            "Unlock ${level.code} Cultural Notes",
+                                            "Upgrade to Allo Pro to explore Francophone cultural codes across all A1–C2 levels.",
+                                            "Cultural Notes ${level.code}"
+                                        )
+                                    }
+                                },
                                 label = { Text(level.code, fontWeight = FontWeight.Bold) },
+                                leadingIcon = if (!allowed) {
+                                    { Icon(Icons.Rounded.Lock, contentDescription = "Pro level", modifier = Modifier.size(14.dp)) }
+                                } else null,
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = BordeauxPrimary,
                                     selectedLabelColor = CreamCard

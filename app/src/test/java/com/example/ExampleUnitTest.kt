@@ -9,8 +9,11 @@ import com.example.data.LessonTeachingEngine
 import com.example.data.MistakeBookEngine
 import com.example.data.PracticeAndExamCatalog
 import com.example.data.SpacedRepetitionEngine
+import com.example.data.SubscriptionEngine
 import com.example.data.VerbConjugationCatalog
 import com.example.model.CefrLevel
+import com.example.model.DailyAiQuotaFeature
+import com.example.model.EntitlementStatus
 import com.example.model.ExamAttempt
 import com.example.model.LearnerProfile
 import com.example.model.PipConversationScenario
@@ -18,9 +21,15 @@ import com.example.model.QuestionKind
 import com.example.model.SavedPhrase
 import com.example.model.SrsCardState
 import com.example.model.SrsRating
+import com.example.model.SubscriptionCatalog
+import com.example.model.SubscriptionTier
+import com.example.model.UserEntitlement
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Base64
 
 class ExampleUnitTest {
 
@@ -331,5 +340,134 @@ class ExampleUnitTest {
     assertEquals(2, extracted.size)
     assertEquals("le café", extracted[0].correctAnswer)
     assertEquals("sommes", extracted[1].correctAnswer)
+  }
+
+  @Test
+  fun subscription_catalog_gates_quotas_and_renewal_work_accurately() {
+    // 1. Catalog pricing and paisa conversion
+    assertEquals(3, SubscriptionCatalog.allPlans.size)
+    assertEquals(499, SubscriptionCatalog.MONTHLY.amountNpr)
+    assertEquals(49900L, SubscriptionCatalog.MONTHLY.amountPaisa)
+    assertEquals(30, SubscriptionCatalog.MONTHLY.durationDays)
+
+    assertEquals(1299, SubscriptionCatalog.QUARTERLY.amountNpr)
+    assertEquals(129900L, SubscriptionCatalog.QUARTERLY.amountPaisa)
+    assertEquals(90, SubscriptionCatalog.QUARTERLY.durationDays)
+
+    assertEquals(3999, SubscriptionCatalog.ANNUAL.amountNpr)
+    assertEquals(399900L, SubscriptionCatalog.ANNUAL.amountPaisa)
+    assertEquals(365, SubscriptionCatalog.ANNUAL.durationDays)
+    assertTrue(SubscriptionCatalog.ANNUAL.isBestValue)
+    assertEquals(SubscriptionCatalog.ANNUAL.id, SubscriptionCatalog.planById("unknown").id)
+
+    // 2. Free vs. Pro tier feature gates
+    assertTrue(SubscriptionEngine.isCefrLevelUnlockedForTier(CefrLevel.A1, isPro = false))
+    CefrLevel.entries.filter { it != CefrLevel.A1 }.forEach { level ->
+      assertFalse("Expected ${level.code} locked for Free", SubscriptionEngine.isCefrLevelUnlockedForTier(level, isPro = false))
+      assertTrue("Expected ${level.code} unlocked for Pro", SubscriptionEngine.isCefrLevelUnlockedForTier(level, isPro = true))
+    }
+
+    assertTrue(SubscriptionEngine.isVerbTenseUnlockedForTier(FrenchTense.PRESENT, isPro = false))
+    FrenchTense.entries.filter { it != FrenchTense.PRESENT }.forEach { tense ->
+      assertFalse("Expected $tense locked for Free", SubscriptionEngine.isVerbTenseUnlockedForTier(tense, isPro = false))
+      assertTrue("Expected $tense unlocked for Pro", SubscriptionEngine.isVerbTenseUnlockedForTier(tense, isPro = true))
+    }
+
+    assertTrue(SubscriptionEngine.isDictationLevelAllowedForTier(CefrLevel.A1, isPro = false))
+    assertFalse(SubscriptionEngine.isDictationLevelAllowedForTier(null, isPro = false))
+    assertFalse(SubscriptionEngine.isDictationLevelAllowedForTier(CefrLevel.B2, isPro = false))
+    assertTrue(SubscriptionEngine.isDictationLevelAllowedForTier(null, isPro = true))
+
+    assertTrue(SubscriptionEngine.isCulturalNoteAllowedForTier(CefrLevel.A1, isPro = false))
+    assertFalse(SubscriptionEngine.isCulturalNoteAllowedForTier(CefrLevel.C1, isPro = false))
+    assertTrue(SubscriptionEngine.isCulturalNoteAllowedForTier(CefrLevel.C1, isPro = true))
+
+    // 3. Daily AI quotas (Free: 5/5/1, Pro: unlimited)
+    val freeTransOk = SubscriptionEngine.computeQuotaStatus(DailyAiQuotaFeature.TRANSLATOR, usedToday = 4, isPro = false)
+    assertTrue(freeTransOk.isAllowed)
+    assertEquals(1, freeTransOk.remaining)
+
+    val freeTransBlocked = SubscriptionEngine.computeQuotaStatus(DailyAiQuotaFeature.TRANSLATOR, usedToday = 5, isPro = false)
+    assertFalse(freeTransBlocked.isAllowed)
+    assertEquals(0, freeTransBlocked.remaining)
+
+    val freeChatBlocked = SubscriptionEngine.computeQuotaStatus(DailyAiQuotaFeature.PIP_CHAT, usedToday = 5, isPro = false)
+    assertFalse(freeChatBlocked.isAllowed)
+
+    val freeQuizBlocked = SubscriptionEngine.computeQuotaStatus(DailyAiQuotaFeature.AI_QUIZ, usedToday = 1, isPro = false)
+    assertFalse(freeQuizBlocked.isAllowed)
+
+    val proQuiz = SubscriptionEngine.computeQuotaStatus(DailyAiQuotaFeature.AI_QUIZ, usedToday = 99, isPro = true)
+    assertTrue(proQuiz.isAllowed)
+    assertEquals(Int.MAX_VALUE, proQuiz.remaining)
+
+    // 4. Additive pass renewal & expiring soon status
+    val now = 1_700_000_000_000L
+    val dayMs = SubscriptionEngine.DAY_MS
+
+    val freshExpiry = SubscriptionEngine.computeAdditiveExpiry(nowMs = now, currentExpiresAtMs = 0L, durationDays = 30)
+    assertEquals(now + 30L * dayMs, freshExpiry)
+
+    val expiredRenewal = SubscriptionEngine.computeAdditiveExpiry(nowMs = now, currentExpiresAtMs = now - 5L * dayMs, durationDays = 30)
+    assertEquals(now + 30L * dayMs, expiredRenewal)
+
+    val activeExpiry = now + 10L * dayMs
+    val stackedRenewal = SubscriptionEngine.computeAdditiveExpiry(nowMs = now, currentExpiresAtMs = activeExpiry, durationDays = 90)
+    assertEquals(now + 100L * dayMs, stackedRenewal)
+    assertEquals(10, SubscriptionEngine.computeDaysRemaining(now, activeExpiry))
+
+    val expiringEnt = UserEntitlement(
+      planId = SubscriptionCatalog.MONTHLY.id,
+      status = EntitlementStatus.ACTIVE.code,
+      expiresAtEpochMsOverride = now + 5L * dayMs
+    )
+    assertTrue(expiringEnt.isActive(now))
+    assertEquals(SubscriptionTier.PRO, expiringEnt.tier(now))
+    assertTrue(expiringEnt.isExpiringSoon(now))
+    assertEquals(5, expiringEnt.daysRemaining(now))
+
+    val expiredEnt = expiringEnt.copy(expiresAtEpochMsOverride = now - 1000L)
+    assertFalse(expiredEnt.isActive(now))
+    assertTrue(expiredEnt.isExpired(now))
+    assertEquals(SubscriptionTier.FREE, expiredEnt.tier(now))
+    assertFalse(expiredEnt.isExpiringSoon(now))
+  }
+
+  @Test
+  fun payment_gateway_allowlist_html_escape_and_callback_parsing_are_safe() {
+    val callbackPrefix = "https://allo.example.com/api/payments/callback"
+
+    // Trusted HTTPS gateway hosts
+    assertTrue(SubscriptionEngine.isTrustedGatewayUrl("https://rc-epay.esewa.com.np/api/epay/main/v2/form", callbackPrefix))
+    assertTrue(SubscriptionEngine.isTrustedGatewayUrl("https://epay.esewa.com.np/api/epay/main/v2/form", callbackPrefix))
+    assertTrue(SubscriptionEngine.isTrustedGatewayUrl("https://dev.khalti.com/payment/?pidx=123", callbackPrefix))
+    assertTrue(SubscriptionEngine.isTrustedGatewayUrl("https://pay.khalti.com/?pidx=abc", callbackPrefix))
+    assertTrue(SubscriptionEngine.isTrustedGatewayUrl("$callbackPrefix/esewa?data=abc", callbackPrefix))
+
+    // Reject insecure schemes and untrusted/lookalike hosts
+    assertFalse(SubscriptionEngine.isTrustedGatewayUrl("http://rc-epay.esewa.com.np/pay", callbackPrefix))
+    assertFalse(SubscriptionEngine.isTrustedGatewayUrl("javascript:alert(1)", callbackPrefix))
+    assertFalse(SubscriptionEngine.isTrustedGatewayUrl("file:///etc/passwd", callbackPrefix))
+    assertFalse(SubscriptionEngine.isTrustedGatewayUrl("https://evil-esewa.com.np/phish", callbackPrefix))
+    assertFalse(SubscriptionEngine.isTrustedGatewayUrl("https://esewa.com.np.evil.test/phish", callbackPrefix))
+    assertFalse(SubscriptionEngine.isTrustedGatewayUrl("http://allo.example.com/api/payments/callback", callbackPrefix))
+    assertFalse(SubscriptionEngine.isTrustedGatewayUrl("", callbackPrefix))
+
+    // Query extraction
+    assertEquals("pidx_123", SubscriptionEngine.extractUrlQueryParam("https://allo.example.com/cb?pidx=pidx_123&status=Completed", "pidx"))
+    assertNull(SubscriptionEngine.extractUrlQueryParam("https://allo.example.com/cb?foo=bar", "pidx"))
+
+    // HTML escaping in eSewa auto-submit form
+    val html = SubscriptionEngine.buildEsewaPostHtml(
+      gatewayUrl = "https://rc-epay.esewa.com.np/api/epay/main/v2/form",
+      formFields = mapOf("product_code" to "EPAYTEST", "evil" to "\"><script>alert(1)</script>")
+    )
+    assertTrue(html.contains("&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"))
+    assertFalse(html.contains("<script>alert(1)</script>"))
+
+    // Strict Base64 invalid input handling
+    assertNull(SubscriptionEngine.parseEsewaCallbackPayload("!!!not-base64!!!"))
+    val encodedIncomplete = Base64.getEncoder().encodeToString("{}".toByteArray())
+    assertNull(SubscriptionEngine.parseEsewaCallbackPayload(encodedIncomplete))
   }
 }

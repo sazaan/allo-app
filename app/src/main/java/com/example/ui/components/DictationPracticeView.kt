@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
@@ -155,14 +156,18 @@ fun RegionalFrenchVoiceSelector(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DictationPracticeSection(
+    isPro: Boolean = true,
+    onRequirePro: (CefrLevel?) -> Unit = {},
     currentLocaleTag: String,
     onSelectLocale: (String) -> Unit,
     onPlayFrench: (String, Boolean) -> Unit,
     onLogMistake: (cefr: String, sourceTitle: String, prompt: String, correctAnswer: String, explanation: String) -> Unit,
     onRoundCompleted: (title: String, cefr: String, avgScore: Int) -> Unit
 ) {
-    var selectedCefr by remember { mutableStateOf<CefrLevel?>(null) }
-    val deck = remember(selectedCefr) { DictationCatalog.itemsForLevel(selectedCefr) }
+    var selectedCefr by remember(isPro) { mutableStateOf<CefrLevel?>(if (isPro) null else CefrLevel.A1) }
+    val deck = remember(selectedCefr, isPro) {
+        DictationCatalog.itemsForLevel(if (isPro) selectedCefr else CefrLevel.A1)
+    }
     var index by remember(selectedCefr) { mutableIntStateOf(0) }
     var typedValue by remember(selectedCefr, index) { mutableStateOf(TextFieldValue("")) }
     var gradeResult by remember(selectedCefr, index) { mutableStateOf<DictationGradeResult?>(null) }
@@ -181,13 +186,20 @@ fun DictationPracticeSection(
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 FilterChip(
-                    selected = selectedCefr == null,
+                    selected = isPro && selectedCefr == null,
                     onClick = {
-                        selectedCefr = null
-                        index = 0
-                        roundDone = false
+                        if (isPro) {
+                            selectedCefr = null
+                            index = 0
+                            roundDone = false
+                        } else {
+                            onRequirePro(null)
+                        }
                     },
                     label = { Text("All Levels") },
+                    leadingIcon = if (!isPro) {
+                        { Icon(Icons.Rounded.Lock, contentDescription = "Pro dictation sets", modifier = Modifier.size(14.dp)) }
+                    } else null,
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = BordeauxPrimary,
                         selectedLabelColor = CreamCard
@@ -196,14 +208,22 @@ fun DictationPracticeSection(
                 )
             }
             items(CefrLevel.entries) { level ->
+                val allowed = isPro || level == CefrLevel.A1
                 FilterChip(
                     selected = selectedCefr == level,
                     onClick = {
-                        selectedCefr = if (selectedCefr == level) null else level
-                        index = 0
-                        roundDone = false
+                        if (allowed) {
+                            selectedCefr = if (isPro && selectedCefr == level) null else level
+                            index = 0
+                            roundDone = false
+                        } else {
+                            onRequirePro(level)
+                        }
                     },
                     label = { Text(level.code, fontWeight = FontWeight.Bold) },
+                    leadingIcon = if (!allowed) {
+                        { Icon(Icons.Rounded.Lock, contentDescription = "Pro level", modifier = Modifier.size(14.dp)) }
+                    } else null,
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = BordeauxPrimary,
                         selectedLabelColor = CreamCard

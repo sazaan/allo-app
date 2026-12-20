@@ -74,11 +74,17 @@ import com.example.ai.FrenchAiService
 import com.example.audio.SpeechAudioController
 import com.example.auth.signOutUser
 import com.example.data.AlloFirestoreRepository
+import com.example.data.PaymentGatewayClient
+import com.example.data.SubscriptionRepository
 import com.example.firebase.configureAppCheck
+import com.example.model.CheckoutState
+import com.example.model.DailyAiQuotaFeature
 import com.example.model.LearnerProfile
 import com.example.model.UiState
 import com.example.notifications.StudyReminderScheduler
+import com.example.ui.components.AlloProPaywallOverlay
 import com.example.ui.components.OnboardingWizardView
+import com.example.ui.components.PaymentCheckoutOverlay
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ExamPrepScreen
 import com.example.ui.screens.LearnPathScreen
@@ -90,6 +96,7 @@ import com.example.ui.viewmodel.AlloMainViewModel
 import com.example.ui.viewmodel.LiveTranslatorViewModel
 import com.example.ui.viewmodel.PipChatViewModel
 import com.example.ui.viewmodel.PracticeAndExamViewModel
+import com.example.ui.viewmodel.SubscriptionViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -251,11 +258,33 @@ fun AlloAuthenticatedShell(
         }
     )
 
+    val subscriptionViewModel: SubscriptionViewModel = viewModel(
+        key = "subscription_$currentUserId",
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY])
+                val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                SubscriptionViewModel(
+                    repository = SubscriptionRepository(app, db),
+                    gatewayClient = PaymentGatewayClient(),
+                    currentUserId = currentUserId
+                )
+            }
+        }
+    )
+
     val profileState by mainViewModel.profileState.collectAsStateWithLifecycle()
     val dailyLogs by mainViewModel.dailyLogsState.collectAsStateWithLifecycle()
     val savedPhrases by mainViewModel.savedPhrasesState.collectAsStateWithLifecycle()
     val examAttempts by mainViewModel.examAttemptsState.collectAsStateWithLifecycle()
     val bannerMessage by mainViewModel.bannerMessage.collectAsStateWithLifecycle()
+
+    val entitlement by subscriptionViewModel.entitlement.collectAsStateWithLifecycle()
+    val receipts by subscriptionViewModel.receipts.collectAsStateWithLifecycle()
+    val paywallContext by subscriptionViewModel.paywallContext.collectAsStateWithLifecycle()
+    val checkoutState by subscriptionViewModel.checkoutState.collectAsStateWithLifecycle()
+    val localQuotaCounts by subscriptionViewModel.localQuotaCounts.collectAsStateWithLifecycle()
+    val isPro = entitlement.isActive()
 
     val isListening by audioController.isListening.collectAsStateWithLifecycle()
     val isPipSpeaking by audioController.isSpeaking.collectAsStateWithLifecycle()
@@ -429,6 +458,15 @@ fun AlloAuthenticatedShell(
 
                     is UiState.Success<LearnerProfile> -> {
                         val profile = state.data
+                        val translatorQuota = remember(todayLog, localQuotaCounts, isPro) {
+                            subscriptionViewModel.quotaStatusFor(DailyAiQuotaFeature.TRANSLATOR, todayLog)
+                        }
+                        val pipChatQuota = remember(todayLog, localQuotaCounts, isPro) {
+                            subscriptionViewModel.quotaStatusFor(DailyAiQuotaFeature.PIP_CHAT, todayLog)
+                        }
+                        val aiQuizQuota = remember(todayLog, localQuotaCounts, isPro) {
+                            subscriptionViewModel.quotaStatusFor(DailyAiQuotaFeature.AI_QUIZ, todayLog)
+                        }
                         NavHost(
                             navController = navController,
                             startDestination = AlloDestination.LEARN.route,
@@ -447,7 +485,15 @@ fun AlloAuthenticatedShell(
                                     isListening = isListening,
                                     partialTranscript = partialTranscript,
                                     onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) },
-                                    onCaptureFrench = { onResult -> audioController.startListening(frenchLocaleTag, onResult) }
+                                    onCaptureFrench = { onResult -> audioController.startListening(frenchLocaleTag, onResult) },
+                                    isPro = isPro,
+                                    onRequirePro = { title, reason, tag ->
+                                        subscriptionViewModel.openPaywall(
+                                            headline = title,
+                                            reasonSubtitle = reason,
+                                            highlightFeature = tag
+                                        )
+                                    }
                                 )
                             }
                             composable(AlloDestination.LIVE.route) {
@@ -457,7 +503,18 @@ fun AlloAuthenticatedShell(
                                     isListening = isListening,
                                     isPipSpeaking = isPipSpeaking,
                                     partialTranscript = partialTranscript,
-                                    audioError = audioError
+                                    audioError = audioError,
+                                    quotaStatus = translatorQuota,
+                                    onQuotaConsumed = {
+                                        subscriptionViewModel.recordQuotaUse(DailyAiQuotaFeature.TRANSLATOR)
+                                    },
+                                    onUpgradeClick = {
+                                        subscriptionViewModel.openPaywall(
+                                            headline = "Unlimited Live Translator",
+                                            reasonSubtitle = "Free plans include 5 AI translations per day. Upgrade to Allo Pro for unlimited real-time translation & IPA.",
+                                            highlightFeature = "Daily AI Quota"
+                                        )
+                                    }
                                 )
                             }
                             composable(AlloDestination.PRACTICE.route) {
@@ -472,7 +529,23 @@ fun AlloAuthenticatedShell(
                                     frenchLocaleTag = frenchLocaleTag,
                                     onSelectFrenchLocale = audioController::setFrenchLocale,
                                     onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) },
-                                    onCaptureFrench = { onResult -> audioController.startListening(frenchLocaleTag, onResult) }
+                                    onCaptureFrench = { onResult -> audioController.startListening(frenchLocaleTag, onResult) },
+                                    isPro = isPro,
+                                    pipChatQuota = pipChatQuota,
+                                    aiQuizQuota = aiQuizQuota,
+                                    onConsumePipChatQuota = {
+                                        subscriptionViewModel.recordQuotaUse(DailyAiQuotaFeature.PIP_CHAT)
+                                    },
+                                    onConsumeAiQuizQuota = {
+                                        subscriptionViewModel.recordQuotaUse(DailyAiQuotaFeature.AI_QUIZ)
+                                    },
+                                    onRequirePro = { title, reason, tag ->
+                                        subscriptionViewModel.openPaywall(
+                                            headline = title,
+                                            reasonSubtitle = reason,
+                                            highlightFeature = tag
+                                        )
+                                    }
                                 )
                             }
                             composable(AlloDestination.EXAMS.route) {
@@ -485,7 +558,15 @@ fun AlloAuthenticatedShell(
                                     audioError = audioError,
                                     frenchLocaleTag = frenchLocaleTag,
                                     onSelectFrenchLocale = audioController::setFrenchLocale,
-                                    onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) }
+                                    onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) },
+                                    isPro = isPro,
+                                    onRequirePro = { title, reason, tag ->
+                                        subscriptionViewModel.openPaywall(
+                                            headline = title,
+                                            reasonSubtitle = reason,
+                                            highlightFeature = tag
+                                        )
+                                    }
                                 )
                             }
                             composable(AlloDestination.PROGRESS.route) {
@@ -501,6 +582,15 @@ fun AlloAuthenticatedShell(
                                         audioController.stopSpeaking()
                                         audioController.stopListening()
                                         signOutUser(credentialManager, scope)
+                                    },
+                                    entitlement = entitlement,
+                                    receipts = receipts,
+                                    isSandboxMode = subscriptionViewModel.isSandboxMode,
+                                    onOpenPaywall = {
+                                        subscriptionViewModel.openPaywall()
+                                    },
+                                    onResetSandboxToFree = {
+                                        subscriptionViewModel.resetSandboxToFree()
                                     }
                                 )
                             }
@@ -508,6 +598,30 @@ fun AlloAuthenticatedShell(
                     }
                 }
             }
+        }
+
+        // Full-Screen Paywall Overlay (contextual trigger)
+        paywallContext?.let { ctx ->
+            AlloProPaywallOverlay(
+                context = ctx,
+                isSandboxMode = subscriptionViewModel.isSandboxMode,
+                isAlreadyPro = isPro,
+                onSelectPayment = { plan, provider ->
+                    subscriptionViewModel.startCheckout(plan, provider)
+                },
+                onDismiss = subscriptionViewModel::dismissPaywall
+            )
+        }
+
+        // Full-Screen eSewa / Khalti Checkout & Sandbox Overlay
+        if (checkoutState !is CheckoutState.Idle) {
+            PaymentCheckoutOverlay(
+                state = checkoutState,
+                onGatewayRedirect = subscriptionViewModel::handleGatewayRedirect,
+                onSimulateSandbox = subscriptionViewModel::simulateSandboxOutcome,
+                onRetrySession = subscriptionViewModel::retryCheckoutSession,
+                onCancelOrDismiss = subscriptionViewModel::dismissCheckoutState
+            )
         }
     }
 }
