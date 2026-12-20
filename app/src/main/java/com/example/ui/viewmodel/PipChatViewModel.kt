@@ -64,7 +64,7 @@ class PipChatViewModel(
 
     fun startVoiceTurn() {
         _errorMessage.value = null
-        audioController.startListening("fr-FR") { heard ->
+        audioController.startListening(audioController.frenchLocaleTag.value) { heard ->
             sendUserMessage(heard)
         }
     }

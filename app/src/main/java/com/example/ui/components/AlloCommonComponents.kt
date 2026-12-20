@@ -79,34 +79,47 @@ fun GamificationTopBar(
     todayXp: Long,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
+        Text(
+            text = "Allo",
+            style = MaterialTheme.typography.headlineMedium,
+            color = BordeauxPrimary,
+            fontWeight = FontWeight.Bold
+        )
+
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             // Streak Flame
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Rounded.LocalFireDepartment,
-                    contentDescription = "Daily streak",
-                    tint = StreakFlame,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = "${profile.currentStreak}d",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocalFireDepartment,
+                        contentDescription = "Daily streak",
+                        tint = StreakFlame,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "${profile.currentStreak}d",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
 
             // Gold Plumes Currency
@@ -115,14 +128,14 @@ fun GamificationTopBar(
                 shape = RoundedCornerShape(50)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = "Gold Plumes",
                         tint = GoldTertiary,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
@@ -133,36 +146,29 @@ fun GamificationTopBar(
                 }
             }
 
-            // Unlimited Pace Indicator (No hearts / No blockers)
+            // Daily XP Progress Pill
             Surface(
                 color = SageSoftTint,
                 shape = RoundedCornerShape(50)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AllInclusive,
-                        contentDescription = "Unlimited pace, zero blockers",
+                        contentDescription = "Daily XP goal",
                         tint = SageDeep,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "${todayXp}/${profile.dailyXpGoal} XP",
+                        text = "$todayXp/${profile.dailyXpGoal} XP",
                         style = MaterialTheme.typography.labelMedium,
                         color = SageDeep
                     )
                 }
             }
-
-            Icon(
-                imageVector = Icons.Rounded.CloudDone,
-                contentDescription = "Synced across devices",
-                tint = SageSecondary,
-                modifier = Modifier.size(20.dp)
-            )
         }
     }
 }

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.ai.FrenchAiService
 import com.example.audio.SpeechAudioController
 import com.example.data.AlloFirestoreRepository
+import com.example.data.MistakeBookEngine
 import com.example.data.PracticeAndExamCatalog
 import com.example.model.AiRubricEvaluation
 import com.example.model.AssessmentQuestion
@@ -193,17 +194,39 @@ class PracticeAndExamViewModel(
             correctCount = if (ok) q.correctCount + 1 else q.correctCount,
             comboStreak = if (ok) q.comboStreak + 1 else 0
         )
+        if (!ok) {
+            logStudyMistake(
+                cefr = q.cefr,
+                sourceTitle = "${q.topic} (${q.cefr})",
+                prompt = item.prompt,
+                correctAnswer = item.options.getOrNull(item.correctIndex).orEmpty(),
+                explanation = item.explanation
+            )
+        }
     }
 
     fun submitQuizInteractiveOutcome(isCorrect: Boolean) {
         val q = _quizState.value ?: return
         if (q.checked || q.finished) return
+        val item = q.questions.getOrNull(q.index)
         _quizState.value = q.copy(
             selectedOption = if (isCorrect) 0 else -1,
             checked = true,
             correctCount = if (isCorrect) q.correctCount + 1 else q.correctCount,
             comboStreak = if (isCorrect) q.comboStreak + 1 else 0
         )
+        if (!isCorrect && item != null) {
+            val answer = item.speakTargetFrench
+                ?: item.wordBankTokens.takeIf { it.isNotEmpty() }?.joinToString(" ")
+                ?: item.options.getOrNull(item.correctIndex).orEmpty()
+            logStudyMistake(
+                cefr = q.cefr,
+                sourceTitle = "${q.topic} (${q.cefr})",
+                prompt = item.prompt,
+                correctAnswer = answer,
+                explanation = item.explanation
+            )
+        }
     }
 
     fun nextQuizQuestion() {
@@ -265,7 +288,7 @@ class PracticeAndExamViewModel(
     fun checkPronunciationByVoice(guide: PronunciationGuide, targetFrench: String) {
         _errorMessage.value = null
         _pronunciationEval.value = null
-        audioController.startListening("fr-FR") { heard ->
+        audioController.startListening(audioController.frenchLocaleTag.value) { heard ->
             evaluatePronunciationTranscript(guide, targetFrench, heard)
         }
     }
@@ -468,6 +491,21 @@ class PracticeAndExamViewModel(
                 userResponseSnippet = ""
             )
         }
+
+        // Capture up to 3 missed items from timed simulation into Mistakes Notebook
+        qs.indices
+            .filter { idx -> picks[idx] != qs[idx].correctIndex }
+            .take(3)
+            .forEach { idx ->
+                val q = qs[idx]
+                logStudyMistake(
+                    cefr = _selectedExamCefr.value,
+                    sourceTitle = "Timed $exam $section",
+                    prompt = q.prompt,
+                    correctAnswer = q.options.getOrNull(q.correctIndex).orEmpty(),
+                    explanation = q.explanation
+                )
+            }
     }
 
     fun selectExamOption(idx: Int) {
@@ -482,6 +520,14 @@ class PracticeAndExamViewModel(
         _examChecked.value = true
         if (sel == q.correctIndex) {
             _examCorrectCount.value += 1
+        } else {
+            logStudyMistake(
+                cefr = _selectedExamCefr.value,
+                sourceTitle = "${_selectedExam.value} ${_activeExamSection.value ?: "CE"}",
+                prompt = q.prompt,
+                correctAnswer = q.options.getOrNull(q.correctIndex).orEmpty(),
+                explanation = q.explanation
+            )
         }
     }
 
@@ -597,7 +643,7 @@ class PracticeAndExamViewModel(
 
     fun captureSpeakingVoice() {
         _errorMessage.value = null
-        audioController.startListening("fr-FR") { heard ->
+        audioController.startListening(audioController.frenchLocaleTag.value) { heard ->
             val current = _speakingTranscript.value.trim()
             _speakingTranscript.value = if (current.isEmpty()) heard else "$current $heard"
         }
@@ -661,15 +707,72 @@ class PracticeAndExamViewModel(
         audioController.clearError()
     }
 
+    fun logStudyMistake(
+        cefr: String,
+        sourceTitle: String,
+        prompt: String,
+        correctAnswer: String,
+        explanation: String
+    ) {
+        if (prompt.isBlank() || correctAnswer.isBlank()) return
+        val key = MistakeBookEngine.buildKey(prompt, correctAnswer)
+        viewModelScope.launch {
+            repository.saveExamAttempt(
+                userId = currentUserId,
+                attemptType = "QUIZ",
+                sectionCode = MistakeBookEngine.MISTAKE_SECTION_CODE,
+                title = sourceTitle.take(140),
+                scorePercent = 0,
+                passed = false,
+                cefrLevel = cefr.take(10).ifBlank { "A1" },
+                nclcBand = "Mistake",
+                feedbackSummary = explanation.take(1500),
+                userResponseSnippet = MistakeBookEngine.encodeSnippet(key, prompt, correctAnswer)
+            )
+        }
+    }
+
+    fun recordPracticeLabRound(
+        title: String,
+        sectionCode: String,
+        cefr: String,
+        scorePercent: Int,
+        xp: Int,
+        plumes: Int
+    ) {
+        viewModelScope.launch {
+            repository.recordLearningProgress(
+                userId = currentUserId,
+                xpDelta = xp,
+                plumesDelta = plumes,
+                studyMinutesDelta = 4,
+                quizIncrement = 1
+            )
+            repository.saveExamAttempt(
+                userId = currentUserId,
+                attemptType = "QUIZ",
+                sectionCode = sectionCode,
+                title = title,
+                scorePercent = scorePercent,
+                passed = scorePercent >= 75,
+                cefrLevel = cefr,
+                nclcBand = "",
+                feedbackSummary = "$scorePercent% accuracy",
+                userResponseSnippet = ""
+            )
+        }
+    }
+
     private fun estimateNclc(scorePercent: Int, cefr: String): String {
         val base = when (cefr) {
+            "C2" -> 11
             "C1" -> 9
             "B2" -> 7
             "B1" -> 5
             else -> 4
         }
         val adjusted = when {
-            scorePercent >= 90 -> (base + 1).coerceAtMost(10)
+            scorePercent >= 90 -> (base + 1).coerceAtMost(12)
             scorePercent >= 70 -> base
             else -> (base - 1).coerceAtLeast(3)
         }

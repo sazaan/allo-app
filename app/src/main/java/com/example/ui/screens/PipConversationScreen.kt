@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,6 +25,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SlowMotionVideo
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -47,7 +48,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,7 +74,6 @@ import com.example.ui.theme.BordeauxPrimary
 import com.example.ui.theme.BordeauxSoftTint
 import com.example.ui.theme.CreamCard
 import com.example.ui.theme.GoldSoftTint
-import com.example.ui.theme.GoldTertiary
 import com.example.ui.theme.SageDeep
 import com.example.ui.theme.SageSoftTint
 import com.example.ui.viewmodel.PipChatViewModel
@@ -98,6 +97,7 @@ fun PipConversationView(
     val vmError by viewModel.errorMessage.collectAsStateWithLifecycle()
 
     var draft by remember { mutableStateOf("") }
+    var showTopicDrawer by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     LaunchedEffect(messages.size) {
@@ -133,19 +133,19 @@ fun PipConversationView(
             .fillMaxSize()
             .imePadding()
     ) {
-        // Scenario & Level Header
+        // Compact 1-Row Conversation Context Strip (Expandable Topic & Level Drawer)
         Surface(
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-            shape = RoundedCornerShape(20.dp),
+            color = CreamCard,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            shape = RoundedCornerShape(18.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 20.dp)
         ) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PipMascot(
-                        size = 54.dp,
+                        size = 44.dp,
                         mood = when {
                             isListening -> PipMood.LISTENING
                             isPipSpeaking -> PipMood.SPEAKING
@@ -157,50 +157,75 @@ fun PipConversationView(
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Parlez avec Pip ($cefrBand)",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = BordeauxPrimary
+                            text = "${scenario.title} • $cefrBand",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = BordeauxPrimary,
+                            maxLines = 1
                         )
                         Text(
-                            text = if (isSending) "Pip is thinking..." else scenario.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = if (isSending) "Pip is typing..." else scenario.description,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Switch(checked = autoSpeak, onCheckedChange = viewModel::setAutoSpeak)
-                        Text("Voice", style = MaterialTheme.typography.labelSmall)
+                    IconButton(onClick = { showTopicDrawer = !showTopicDrawer }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = "Change scenario or CEFR level",
+                            tint = if (showTopicDrawer) BordeauxPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = { viewModel.setAutoSpeak(!autoSpeak) }) {
+                        Icon(
+                            imageVector = if (autoSpeak) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                            contentDescription = if (autoSpeak) "Auto-voice on" else "Auto-voice off",
+                            tint = if (autoSpeak) SageDeep else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     IconButton(onClick = viewModel::resetConversation) {
                         Icon(Icons.Rounded.Refresh, contentDescription = "Restart conversation")
                     }
                 }
 
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(PipConversationScenario.entries) { item ->
-                        FilterChip(
-                            selected = item == scenario,
-                            onClick = { viewModel.selectScenario(item) },
-                            label = { Text(item.title, maxLines = 1) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = BordeauxPrimary,
-                                selectedLabelColor = CreamCard
-                            ),
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("pip_scenario_${item.id}")
-                        )
-                    }
-                }
+                AnimatedVisibility(visible = showTopicDrawer) {
+                    Column(
+                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(PipConversationScenario.entries) { item ->
+                                FilterChip(
+                                    selected = item == scenario,
+                                    onClick = {
+                                        viewModel.selectScenario(item)
+                                        showTopicDrawer = false
+                                    },
+                                    label = { Text(item.title, maxLines = 1) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = BordeauxPrimary,
+                                        selectedLabelColor = CreamCard
+                                    ),
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("pip_scenario_${item.id}")
+                                )
+                            }
+                        }
 
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("A1–A2", "B1", "B2", "C1")) { band ->
-                        FilterChip(
-                            selected = cefrBand == band,
-                            onClick = { viewModel.selectCefrBand(band) },
-                            label = { Text("Level: $band", fontWeight = FontWeight.SemiBold) },
-                            modifier = Modifier.height(48.dp)
-                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(listOf("A1–A2", "B1", "B2", "C1")) { band ->
+                                FilterChip(
+                                    selected = cefrBand == band,
+                                    onClick = {
+                                        viewModel.selectCefrBand(band)
+                                        showTopicDrawer = false
+                                    },
+                                    label = { Text("Level: $band", fontWeight = FontWeight.SemiBold) },
+                                    modifier = Modifier.height(48.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -213,7 +238,7 @@ fun PipConversationView(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .padding(horizontal = 20.dp, vertical = 6.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(10.dp),
@@ -236,7 +261,7 @@ fun PipConversationView(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .padding(horizontal = 20.dp, vertical = 6.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(10.dp),
@@ -252,14 +277,14 @@ fun PipConversationView(
             }
         }
 
-        // Conversation Messages
+        // Spacious Conversation Feed
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(messages, key = { it.id }) { msg ->
                 PipChatBubble(
@@ -286,33 +311,39 @@ fun PipConversationView(
         // Suggested Replies Bar
         if (latestSuggestions.isNotEmpty() && !isSending) {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(bottom = 6.dp)
+                modifier = Modifier.padding(bottom = 8.dp)
             ) {
                 items(latestSuggestions) { suggestion ->
-                    OutlinedButton(
+                    Surface(
                         onClick = { viewModel.sendUserMessage(suggestion) },
                         shape = RoundedCornerShape(50),
+                        color = CreamCard,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                         modifier = Modifier.height(48.dp)
                     ) {
-                        Text(suggestion, maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(suggestion, maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
             }
         }
 
-        // Composer Bar (Voice + French/English Text)
+        // Clean Composer Dock
         Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 4.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+            color = CreamCard,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -333,8 +364,9 @@ fun PipConversationView(
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
-                    placeholder = { Text("Réponds en français (or ask in English)...") },
+                    placeholder = { Text("Reply in French or English...") },
                     singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("pip_chat_input")
@@ -350,6 +382,7 @@ fun PipConversationView(
                     },
                     enabled = !isSending && draft.isNotBlank(),
                     colors = ButtonDefaults.buttonColors(containerColor = BordeauxPrimary),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .height(50.dp)
                         .testTag("pip_chat_send_button")
@@ -370,8 +403,8 @@ private fun PipChatBubble(
 ) {
     var showTranslation by remember(message.id) { mutableStateOf(false) }
 
-    val bg = if (message.isFromPip) BordeauxSoftTint.copy(alpha = 0.55f) else SageSoftTint.copy(alpha = 0.7f)
-    val border = if (message.isFromPip) BordeauxPrimary.copy(alpha = 0.4f) else SageDeep.copy(alpha = 0.45f)
+    val bg = if (message.isFromPip) CreamCard else SageSoftTint
+    val border = if (message.isFromPip) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -380,32 +413,17 @@ private fun PipChatBubble(
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = bg),
-            border = BorderStroke(1.dp, border),
-            modifier = Modifier.fillMaxWidth(0.92f)
+            border = border,
+            modifier = Modifier.fillMaxWidth(0.9f)
         ) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (message.isFromPip) "Pip • Français" else "You",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (message.isFromPip) BordeauxDeep else SageDeep,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (message.isFromPip) {
-                        IconButton(onClick = onBookmark) {
-                            Icon(
-                                imageVector = if (message.bookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                                contentDescription = "Save Pip reply to phrasebook",
-                                tint = BordeauxPrimary
-                            )
-                        }
-                    }
-                }
-
+            Column(modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 8.dp)) {
+                Text(
+                    text = if (message.isFromPip) "Pip" else "You",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (message.isFromPip) BordeauxPrimary else SageDeep,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = message.text,
                     style = MaterialTheme.typography.bodyLarge,
@@ -413,22 +431,23 @@ private fun PipChatBubble(
                 )
 
                 if (message.ipaFocus.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "IPA: ${message.ipaFocus}",
+                        text = message.ipaFocus,
                         style = MaterialTheme.typography.labelSmall,
                         color = SageDeep
                     )
                 }
 
                 if (message.gentleCorrection.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
                     Surface(
                         color = GoldSoftTint,
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, GoldTertiary.copy(alpha = 0.6f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Coach Note: ${message.gentleCorrection}",
+                            text = "Tip: ${message.gentleCorrection}",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF634817),
                             modifier = Modifier.padding(10.dp)
@@ -438,31 +457,50 @@ private fun PipChatBubble(
 
                 AnimatedVisibility(visible = showTranslation && message.englishTranslation.isNotBlank()) {
                     Text(
-                        text = "EN: ${message.englishTranslation}",
+                        text = message.englishTranslation,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp)
                     )
                 }
 
                 if (message.isFromPip) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onPlayNormal, modifier = Modifier.height(48.dp)) {
-                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Listen")
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onPlayNormal) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = "Listen",
+                                tint = BordeauxPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
-                        OutlinedButton(onClick = onPlaySlow, modifier = Modifier.height(48.dp)) {
-                            Icon(Icons.Rounded.SlowMotionVideo, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("0.65x")
+                        IconButton(onClick = onPlaySlow) {
+                            Icon(
+                                imageVector = Icons.Rounded.SlowMotionVideo,
+                                contentDescription = "Listen slowly",
+                                tint = SageDeep,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                         if (message.englishTranslation.isNotBlank()) {
-                            OutlinedButton(
-                                onClick = { showTranslation = !showTranslation },
-                                modifier = Modifier.height(48.dp)
-                            ) {
-                                Icon(Icons.Rounded.Translate, contentDescription = null, modifier = Modifier.size(16.dp))
+                            IconButton(onClick = { showTranslation = !showTranslation }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Translate,
+                                    contentDescription = "Toggle translation",
+                                    tint = if (showTranslation) BordeauxPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = onBookmark) {
+                            Icon(
+                                imageVector = if (message.bookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                                contentDescription = "Save Pip reply to phrasebook",
+                                tint = BordeauxPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
                 }

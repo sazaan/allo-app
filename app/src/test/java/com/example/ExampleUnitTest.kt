@@ -1,9 +1,15 @@
 package com.example
 
+import com.example.data.CulturalNotesCatalog
+import com.example.data.DictationCatalog
 import com.example.data.FrenchCurriculumCatalog
+import com.example.data.FrenchTense
 import com.example.data.InteractiveChallengeBuilder
+import com.example.data.LessonTeachingEngine
+import com.example.data.MistakeBookEngine
 import com.example.data.PracticeAndExamCatalog
 import com.example.data.SpacedRepetitionEngine
+import com.example.data.VerbConjugationCatalog
 import com.example.model.CefrLevel
 import com.example.model.ExamAttempt
 import com.example.model.LearnerProfile
@@ -19,31 +25,57 @@ import org.junit.Test
 class ExampleUnitTest {
 
   @Test
-  fun curriculum_covers_all_cefr_levels_and_fits_firestore_caps() {
+  fun curriculum_covers_all_a1_to_c2_levels_and_fits_firestore_caps() {
     val units = FrenchCurriculumCatalog.allUnits
-    assertEquals(14, units.size)
-    assertEquals(43, FrenchCurriculumCatalog.totalLessonsCount)
+    assertEquals(26, units.size)
+    assertEquals(123, FrenchCurriculumCatalog.totalLessonsCount)
 
     val unitIds = units.map { it.id }
     assertEquals(unitIds.size, unitIds.toSet().size)
 
     val allLessons = units.flatMap { it.lessons }
-    assertEquals(43, allLessons.size)
+    assertEquals(123, allLessons.size)
     assertEquals(allLessons.size, allLessons.map { it.id }.toSet().size)
+
+    // Verify legacy cloud-compatible IDs remain preserved
+    val legacyLessonIds = listOf(
+      "a1_u1_l1", "a1_u1_l2", "a1_u1_l3", "a1_u2_l1", "a1_u2_l2", "a1_u2_l3", "a1_u3_l1", "a1_u3_l2", "a1_u3_l3",
+      "a2_u1_l1", "a2_u1_l2", "a2_u1_l3", "a2_u2_l1", "a2_u2_l2", "a2_u2_l3", "a2_u3_l1", "a2_u3_l2", "a2_u3_l3",
+      "b1_u1_l1", "b1_u1_l2", "b1_u1_l3", "b1_u2_l1", "b1_u2_l2", "b1_u2_l3", "b1_u3_l1", "b1_u3_l2", "b1_u3_l3",
+      "b2_u1_l1", "b2_u1_l2", "b2_u1_l3", "b2_u2_l1", "b2_u2_l2", "b2_u2_l3", "b2_u3_l1", "b2_u3_l2", "b2_u3_l3",
+      "c1_u1_l1", "c1_u1_l2", "c1_u1_l3", "c1_u2_l1", "c1_u2_l2", "c1_u2_l3"
+    )
+    val lessonIdSet = allLessons.map { it.id }.toSet()
+    legacyLessonIds.forEach { legacyId ->
+      assertTrue("Missing legacy lesson ID $legacyId", legacyId in lessonIdSet)
+    }
 
     // Verify Firestore rule caps are never exceeded even at 100% completion
     assertTrue(units.size <= 100)
     assertTrue(allLessons.size <= 200)
 
+    val seenQuestionIds = mutableSetOf<String>()
+
     CefrLevel.entries.forEach { level ->
       assertTrue(level.nclcRange.length <= 30)
       val levelUnits = FrenchCurriculumCatalog.unitsForLevel(level)
       assertTrue("Expected units for ${level.code}", levelUnits.isNotEmpty())
+      if (level != CefrLevel.A1) {
+        assertTrue("Expected placement questions for ${level.code}", FrenchCurriculumCatalog.placementQuestionsFor(level).size >= 6)
+      }
       levelUnits.forEach { unit ->
-        assertTrue("Revision test missing in ${unit.id}", unit.revisionTestQuestions.size >= 3)
+        assertTrue("Revision test needs >= 8 questions in ${unit.id}", unit.revisionTestQuestions.size >= 8)
+        unit.revisionTestQuestions.forEach { q ->
+          assertTrue("Duplicate revision question id ${q.id}", seenQuestionIds.add(q.id))
+          assertTrue("Invalid options in ${q.id}", q.correctIndex in q.options.indices)
+        }
         unit.lessons.forEach { lesson ->
-          assertTrue("Flashcards missing in ${lesson.id}", lesson.studyCards.isNotEmpty())
-          assertTrue("Quiz missing in ${lesson.id}", lesson.testQuestions.isNotEmpty())
+          assertTrue("Flashcards need >= 8 cards in ${lesson.id}", lesson.studyCards.size >= 8)
+          assertTrue("Quiz needs >= 8 questions in ${lesson.id}", lesson.testQuestions.size >= 8)
+          lesson.testQuestions.forEach { q ->
+            assertTrue("Duplicate lesson question id ${q.id}", seenQuestionIds.add(q.id))
+            assertTrue("Invalid options in ${q.id}", q.correctIndex in q.options.indices)
+          }
         }
       }
     }
@@ -56,6 +88,11 @@ class ExampleUnitTest {
     assertTrue(b2Report.tefScoreOutOf699 in 400..699)
     assertTrue(b2Report.tcfScoreText.contains("/ 699"))
 
+    val c2Report = PracticeAndExamCatalog.scorePercentToSectionReport("CE", "Reading (CE)", 98)
+    assertEquals(12, c2Report.nclc)
+    assertEquals("C2", c2Report.cefr)
+    assertTrue(c2Report.tefScoreOutOf699 >= 600)
+
     val sampleProfile = LearnerProfile(
       readingScore = 85L,
       listeningScore = 82L,
@@ -64,10 +101,16 @@ class ExampleUnitTest {
     )
     val reports = PracticeAndExamCatalog.computeCertificationReports(sampleProfile)
     assertEquals(4, reports.size)
-    assertTrue(PracticeAndExamCatalog.officialBenchmarks.size >= 4)
-    assertTrue(PracticeAndExamCatalog.fullMockExamQuestions("TEF", "B2").size >= 8)
-    assertTrue(PracticeAndExamCatalog.writingPrompts.size >= 4)
-    assertTrue(PracticeAndExamCatalog.speakingPrompts.size >= 4)
+    assertTrue(PracticeAndExamCatalog.officialBenchmarks.size >= 5)
+    assertTrue(PracticeAndExamCatalog.pronunciationGuides.size >= 8)
+    listOf("B1", "B2", "C1", "C2").forEach { cefr ->
+      assertTrue("Expected full mock exam for $cefr", PracticeAndExamCatalog.fullMockExamQuestions("TEF", cefr).size >= 11)
+    }
+    PracticeAndExamCatalog.quizTopics.forEach { topic ->
+      assertTrue("Expected >= 6 quiz items for $topic", PracticeAndExamCatalog.starterQuizFor(topic, "C2").size >= 6)
+    }
+    assertTrue(PracticeAndExamCatalog.writingPrompts.size >= 6)
+    assertTrue(PracticeAndExamCatalog.speakingPrompts.size >= 6)
     assertTrue("FULL_MOCK".length <= 60)
     assertTrue("TIMED_FULL_MOCK".length <= 60)
     assertTrue(PipConversationScenario.entries.size >= 5)
@@ -112,16 +155,21 @@ class ExampleUnitTest {
   }
 
   @Test
-  fun interactive_challenge_builder_enriches_lessons_and_scores_speech() {
+  fun interactive_challenge_builder_enriches_all_lessons_and_scores_speech() {
+    FrenchCurriculumCatalog.allUnits.forEach { unit ->
+      unit.lessons.forEach { lesson ->
+        val enriched = InteractiveChallengeBuilder.enrichLessonQuestions(lesson, unit.lessons)
+        assertTrue("Expected >= 10 enriched challenges in ${lesson.id}", enriched.size >= 10)
+        assertTrue("Missing WORD_BANK in ${lesson.id}", enriched.any { it.kind == QuestionKind.WORD_BANK && it.wordBankTokens.size >= 2 })
+        assertTrue("Missing MATCH_PAIRS in ${lesson.id}", enriched.any { it.kind == QuestionKind.MATCH_PAIRS && it.matchPairs.size >= 3 })
+        assertTrue("Missing SPEAK_REPEAT in ${lesson.id}", enriched.any { it.kind == QuestionKind.SPEAK_REPEAT && !it.speakTargetFrench.isNullOrBlank() })
+      }
+    }
+
     val firstUnit = FrenchCurriculumCatalog.allUnits.first()
     val firstLesson = firstUnit.lessons.first()
-    val enriched = InteractiveChallengeBuilder.enrichLessonQuestions(firstLesson, firstUnit.lessons)
-
-    assertTrue(enriched.any { it.kind == QuestionKind.WORD_BANK && it.wordBankTokens.size >= 2 })
-    assertTrue(enriched.any { it.kind == QuestionKind.MATCH_PAIRS && it.matchPairs.size >= 3 })
-    assertTrue(enriched.any { it.kind == QuestionKind.SPEAK_REPEAT && !it.speakTargetFrench.isNullOrBlank() })
-
-    val wordBankQ = enriched.first { it.kind == QuestionKind.WORD_BANK }
+    val wordBankQ = InteractiveChallengeBuilder.enrichLessonQuestions(firstLesson, firstUnit.lessons)
+      .first { it.kind == QuestionKind.WORD_BANK }
     val bank = InteractiveChallengeBuilder.buildShuffledWordBank(
       correctTokens = wordBankQ.wordBankTokens,
       distractors = wordBankQ.distractorTokens,
@@ -141,5 +189,147 @@ class ExampleUnitTest {
       heardTranscript = "bonjour merci"
     )
     assertTrue(partialScore in 1..40)
+  }
+
+  @Test
+  fun teaching_engine_builds_complete_guides_for_all_123_lessons() {
+    val units = FrenchCurriculumCatalog.allUnits
+    val guides = units.flatMap { unit ->
+      unit.lessons.map { lesson -> lesson to LessonTeachingEngine.buildGuide(lesson, unit) }
+    }
+    assertEquals(123, guides.size)
+
+    guides.forEach { (lesson, guide) ->
+      assertEquals(lesson.id, guide.lessonId)
+      assertTrue("Missing overviewSummary in ${lesson.id}", guide.overviewSummary.isNotBlank())
+      assertTrue("Missing coreRuleTitle in ${lesson.id}", guide.coreRuleTitle.isNotBlank())
+      assertTrue("Missing keyTakeaways in ${lesson.id}", guide.keyTakeaways.isNotEmpty())
+      assertTrue("Missing patternFormula in ${lesson.id}", guide.patternFormula.isNotBlank())
+      assertTrue("Missing patternExamples in ${lesson.id}", guide.patternExamples.isNotEmpty())
+      assertTrue("Expected at least 2 dialogue lines in ${lesson.id}", guide.dialogueLines.size >= 2)
+
+      val firstCard = lesson.studyCards.first()
+      val tokens = LessonTeachingEngine.wordBreakdown(firstCard)
+      assertTrue("Expected word breakdown tokens for ${lesson.id}", tokens.isNotEmpty())
+      assertTrue(tokens.all { it.word.isNotBlank() && it.roleOrMeaning.isNotBlank() })
+      assertTrue("Missing culturalNote title in ${lesson.id}", guide.culturalNote.title.isNotBlank())
+      assertTrue("Missing culturalNote phrase in ${lesson.id}", guide.culturalNote.frenchPhrase.isNotBlank())
+    }
+  }
+
+  @Test
+  fun cultural_notes_catalog_covers_all_cefr_levels_and_26_units() {
+    val notes = CulturalNotesCatalog.allNotes
+    assertEquals(26, notes.size)
+    assertEquals(notes.size, notes.map { it.id }.toSet().size)
+
+    notes.forEach { note ->
+      assertTrue("Blank title in ${note.id}", note.title.isNotBlank())
+      assertTrue("Blank region in ${note.id}", note.region.isNotBlank())
+      assertTrue("Invalid category in ${note.id}", note.category in CulturalNotesCatalog.categories)
+      assertTrue("Blank summary in ${note.id}", note.summary.isNotBlank())
+      assertTrue("Blank etiquetteTip in ${note.id}", note.etiquetteTip.isNotBlank())
+      assertTrue("Blank frenchPhrase in ${note.id}", note.frenchPhrase.isNotBlank())
+      assertTrue("Blank ipa in ${note.id}", note.ipa.isNotBlank())
+      assertTrue("Blank englishMeaning in ${note.id}", note.englishMeaning.isNotBlank())
+    }
+
+    CefrLevel.entries.forEach { level ->
+      assertTrue("Expected cultural notes for ${level.code}", CulturalNotesCatalog.notesForLevel(level).isNotEmpty())
+    }
+
+    FrenchCurriculumCatalog.allUnits.forEach { unit ->
+      val unitNote = CulturalNotesCatalog.noteForUnit(unit.id)
+      assertTrue("Unit ${unit.id} missing dedicated linked cultural note", unit.id in unitNote.linkedUnitIds)
+    }
+  }
+
+  @Test
+  fun onboarding_diagnostic_conjugation_dictation_and_mistakes_work_cleanly() {
+    // 1. Diagnostic Placement
+    val diag = FrenchCurriculumCatalog.diagnosticPlacementQuestions
+    assertEquals(8, diag.size)
+    diag.forEach { q ->
+      assertTrue("Invalid option index in ${q.id}", q.correctIndex in q.options.indices)
+    }
+    assertEquals(CefrLevel.A1, FrenchCurriculumCatalog.evaluateDiagnosticPlacement(0))
+    assertEquals(CefrLevel.A2, FrenchCurriculumCatalog.evaluateDiagnosticPlacement(3))
+    assertEquals(CefrLevel.B1, FrenchCurriculumCatalog.evaluateDiagnosticPlacement(4))
+    assertEquals(CefrLevel.B2, FrenchCurriculumCatalog.evaluateDiagnosticPlacement(5))
+    assertEquals(CefrLevel.C1, FrenchCurriculumCatalog.evaluateDiagnosticPlacement(7))
+    assertEquals(CefrLevel.C2, FrenchCurriculumCatalog.evaluateDiagnosticPlacement(8))
+    assertEquals(listOf("A1", "A2", "B1"), FrenchCurriculumCatalog.levelsUnlockedUpTo(CefrLevel.B1))
+
+    // 2. Conjugation Lab (20 verbs x 6 tenses x 6 pronouns)
+    val verbs = VerbConjugationCatalog.verbs
+    assertEquals(20, verbs.size)
+    verbs.forEach { verb ->
+      FrenchTense.entries.forEach { tense ->
+        val forms = verb.formsByTense[tense]
+        assertEquals("Expected 6 conjugated forms for ${verb.infinitive} in ${tense.name}", 6, forms?.size)
+      }
+    }
+    val drills = VerbConjugationCatalog.generateDrillItems(FrenchTense.SUBJONCTIF, count = 6)
+    assertEquals(6, drills.size)
+    assertTrue(drills.all { it.tense == FrenchTense.SUBJONCTIF })
+
+    // 3. Dictation Catalog & Strict Accent Grading
+    assertEquals(24, DictationCatalog.items.size)
+    CefrLevel.entries.forEach { level ->
+      assertEquals(4, DictationCatalog.itemsForLevel(level).size)
+    }
+    val exactGrade = DictationCatalog.gradeDictation("Un café crème, s'il vous plaît.", "Un café crème, s'il vous plaît.")
+    assertEquals(100, exactGrade.accuracyPercent)
+    assertTrue(exactGrade.isPass)
+
+    val missingAccent = DictationCatalog.gradeDictation("Un café crème", "Un cafe creme")
+    assertTrue(missingAccent.accuracyPercent < 100)
+    assertEquals(2, missingAccent.missingOrAccentCount)
+
+    // 4. Mistakes Notebook Engine
+    val k1 = MistakeBookEngine.buildKey("Translate coffee", "le café")
+    val k2 = MistakeBookEngine.buildKey("Conjugate être (nous)", "sommes")
+    val attempts = listOf(
+      ExamAttempt(
+        id = "doc_1",
+        attemptType = "QUIZ",
+        sectionCode = MistakeBookEngine.MISTAKE_SECTION_CODE,
+        title = "Quiz • A1",
+        cefrLevel = "A1",
+        feedbackSummary = "Masculine noun takes le",
+        userResponseSnippet = MistakeBookEngine.encodeSnippet(k1, "Translate coffee", "le café")
+      ),
+      ExamAttempt(
+        id = "doc_1_dup",
+        attemptType = "QUIZ",
+        sectionCode = MistakeBookEngine.MISTAKE_SECTION_CODE,
+        title = "Quiz • A1",
+        cefrLevel = "A1",
+        feedbackSummary = "Duplicate key should dedup",
+        userResponseSnippet = MistakeBookEngine.encodeSnippet(k1, "Translate coffee", "le café")
+      ),
+      ExamAttempt(
+        id = "doc_2",
+        attemptType = "QUIZ",
+        sectionCode = MistakeBookEngine.MISTAKE_SECTION_CODE,
+        title = "Verb Lab • être",
+        cefrLevel = "A1",
+        feedbackSummary = "Irregular nous sommes",
+        userResponseSnippet = MistakeBookEngine.encodeSnippet(k2, "Conjugate être (nous)", "sommes")
+      ),
+      ExamAttempt(
+        id = "doc_ignore",
+        attemptType = "TEF",
+        sectionCode = "EE",
+        title = "TEF EE",
+        cefrLevel = "B2",
+        feedbackSummary = "Good structure",
+        userResponseSnippet = "Madame, Monsieur..."
+      )
+    )
+    val extracted = MistakeBookEngine.extractMistakes(attempts)
+    assertEquals(2, extracted.size)
+    assertEquals("le café", extracted[0].correctAnswer)
+    assertEquals("sommes", extracted[1].correctAnswer)
   }
 }

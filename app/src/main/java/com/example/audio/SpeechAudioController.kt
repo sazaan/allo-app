@@ -24,6 +24,13 @@ class SpeechAudioController(context: Context) {
     private var ttsReady = false
     private var speechRecognizer: SpeechRecognizer? = null
 
+    private val prefs = appContext.getSharedPreferences("allo_prefs", Context.MODE_PRIVATE)
+
+    private val _frenchLocaleTag = MutableStateFlow(
+        prefs.getString("french_locale_tag", "fr-FR")?.takeIf { it == "fr-CA" || it == "fr-FR" } ?: "fr-FR"
+    )
+    val frenchLocaleTag: StateFlow<String> = _frenchLocaleTag.asStateFlow()
+
     private val _isSpeaking = MutableStateFlow(false)
     val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
 
@@ -35,6 +42,12 @@ class SpeechAudioController(context: Context) {
 
     private val _audioError = MutableStateFlow<String?>(null)
     val audioError: StateFlow<String?> = _audioError.asStateFlow()
+
+    fun setFrenchLocale(tag: String) {
+        val normalized = if (tag == "fr-CA") "fr-CA" else "fr-FR"
+        _frenchLocaleTag.value = normalized
+        prefs.edit().putString("french_locale_tag", normalized).apply()
+    }
 
     fun warmUp() {
         if (tts != null) return
@@ -66,7 +79,8 @@ class SpeechAudioController(context: Context) {
     }
 
     fun speakFrench(text: String, slow: Boolean = false) {
-        speak(text = text, locale = Locale.FRENCH, speechRate = if (slow) 0.65f else 0.96f)
+        val targetLocale = if (_frenchLocaleTag.value == "fr-CA") Locale.CANADA_FRENCH else Locale.FRENCH
+        speak(text = text, locale = targetLocale, speechRate = if (slow) 0.65f else 0.96f)
     }
 
     fun speakEnglish(text: String, slow: Boolean = false) {
@@ -77,7 +91,12 @@ class SpeechAudioController(context: Context) {
         if (tts == null) warmUp()
         val engine = tts ?: return
         if (!ttsReady || text.isBlank()) return
-        val langResult = engine.setLanguage(locale)
+        var langResult = engine.setLanguage(locale)
+        if ((langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) &&
+            locale == Locale.CANADA_FRENCH
+        ) {
+            langResult = engine.setLanguage(Locale.FRENCH)
+        }
         if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
             _audioError.value = "Voice pack for ${locale.displayLanguage} is unavailable on this device."
             return

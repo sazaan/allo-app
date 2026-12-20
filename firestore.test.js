@@ -144,11 +144,11 @@ test("Owner can create LearnerProfile and perform partial Kotlin-mirrored update
     })
   );
 
-  // Mirror updateLearnerPreferences update
+  // Mirror updateLearnerPreferences update including C2
   await assertSucceeds(
     userRef.update({
       targetExam: "TCF",
-      targetCefr: "C1",
+      targetCefr: "C2",
       dailyXpGoal: 80,
       updatedAt: new Date(Date.now() - 250),
     })
@@ -198,7 +198,7 @@ test("Profile rejects list queries, immutable tampering, extra keys, future time
   );
   await assertFails(
     userRef.update({
-      targetCefr: "C2",
+      targetCefr: "D1",
       updatedAt: new Date(Date.now() - 500),
     })
   );

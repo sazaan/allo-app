@@ -8,7 +8,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,6 +25,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
@@ -40,13 +40,13 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,7 +72,6 @@ import com.example.ui.theme.BordeauxSoftTint
 import com.example.ui.theme.CreamCard
 import com.example.ui.theme.GoldSoftTint
 import com.example.ui.theme.SageDeep
-import com.example.ui.theme.SageSecondary
 import com.example.ui.theme.SageSoftTint
 import com.example.ui.viewmodel.LiveTranslatorViewModel
 
@@ -142,58 +141,53 @@ fun LiveTranslatorScreen(
             .background(MaterialTheme.colorScheme.background)
             .imePadding()
     ) {
-        // Header with Pip + Auto-Speak Toggle
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
+        // Airy Minimal Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, top = 12.dp, end = 12.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PipMascot(
-                    size = 64.dp,
-                    mood = pipMood,
-                    equippedHatId = profile.equippedHatId,
-                    equippedScarfStyle = profile.equippedScarfStyle
+            PipMascot(
+                size = 52.dp,
+                mood = pipMood,
+                equippedHatId = profile.equippedHatId,
+                equippedScarfStyle = profile.equippedScarfStyle
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Live Translator",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = BordeauxPrimary
                 )
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Live Two-Way Translator",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = BordeauxPrimary
+                Text(
+                    text = when {
+                        isListening -> if (activeSourceIsFrench) "Listening in French..." else "Listening in English..."
+                        isTranslating -> "Pip is translating..."
+                        else -> "EN ↔ FR voice & IPA notes"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(onClick = { viewModel.setAutoSpeak(!autoSpeak) }) {
+                Icon(
+                    imageVector = if (autoSpeak) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                    contentDescription = if (autoSpeak) "Auto-voice on" else "Auto-voice off",
+                    tint = if (autoSpeak) SageDeep else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (turns.isNotEmpty()) {
+                IconButton(onClick = viewModel::clearConversation) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteSweep,
+                        contentDescription = "Clear conversation"
                     )
-                    Text(
-                        text = when {
-                            isListening -> if (activeSourceIsFrench) "Listening in French..." else "Listening in English..."
-                            isTranslating -> "Pip is translating..."
-                            else -> "Speak English or French — +10 XP per turn"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Switch(
-                        checked = autoSpeak,
-                        onCheckedChange = viewModel::setAutoSpeak
-                    )
-                    Text("Auto-Voice", style = MaterialTheme.typography.labelSmall)
-                }
-                if (turns.isNotEmpty()) {
-                    IconButton(onClick = viewModel::clearConversation) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteSweep,
-                            contentDescription = "Clear conversation"
-                        )
-                    }
                 }
             }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
 
         // Combined Error Banner
         val activeError = vmError ?: audioError
@@ -202,7 +196,7 @@ fun LiveTranslatorScreen(
                 color = MaterialTheme.colorScheme.errorContainer,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Row(
@@ -229,7 +223,7 @@ fun LiveTranslatorScreen(
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),
@@ -238,7 +232,7 @@ fun LiveTranslatorScreen(
                     if (isTranslating) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(10.dp))
-                        Text("Generating natural translation & IPA...", style = MaterialTheme.typography.bodyMedium)
+                        Text("Translating with IPA...", style = MaterialTheme.typography.bodyMedium)
                     } else {
                         Icon(Icons.Rounded.Mic, contentDescription = null, tint = BordeauxPrimary)
                         Spacer(Modifier.width(8.dp))
@@ -259,8 +253,8 @@ fun LiveTranslatorScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (turns.isEmpty()) {
                 item {
@@ -283,22 +277,22 @@ fun LiveTranslatorScreen(
         // Optional Keyboard Input Bar
         AnimatedVisibility(visible = showKeyboard) {
             Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp,
+                color = CreamCard,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = !activeSourceIsFrench,
                             onClick = { viewModel.setActiveDirection(false) },
-                            label = { Text("Type English → French") },
+                            label = { Text("EN → FR") },
                             modifier = Modifier.height(48.dp)
                         )
                         FilterChip(
                             selected = activeSourceIsFrench,
                             onClick = { viewModel.setActiveDirection(true) },
-                            label = { Text("Taper Français → English") },
+                            label = { Text("FR → EN") },
                             modifier = Modifier.height(48.dp)
                         )
                     }
@@ -314,6 +308,7 @@ fun LiveTranslatorScreen(
                                 )
                             },
                             singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("live_translator_text_input")
@@ -328,6 +323,7 @@ fun LiveTranslatorScreen(
                                 }
                             },
                             enabled = !isTranslating && typedInput.isNotBlank(),
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .height(54.dp)
                                 .testTag("live_translator_send_button")
@@ -341,15 +337,14 @@ fun LiveTranslatorScreen(
 
         // Dual Microphone Voice Dock
         Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 4.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+            color = CreamCard,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -359,10 +354,10 @@ fun LiveTranslatorScreen(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isListening && !activeSourceIsFrench) MaterialTheme.colorScheme.error else SageDeep
                     ),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(54.dp)
+                        .height(52.dp)
                         .testTag("speak_english_button")
                 ) {
                     Icon(
@@ -371,7 +366,7 @@ fun LiveTranslatorScreen(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = if (isListening && !activeSourceIsFrench) "Stop" else "Speak English",
+                        text = if (isListening && !activeSourceIsFrench) "Stop" else "Speak EN",
                         maxLines = 1
                     )
                 }
@@ -382,10 +377,10 @@ fun LiveTranslatorScreen(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isListening && activeSourceIsFrench) MaterialTheme.colorScheme.error else BordeauxPrimary
                     ),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(54.dp)
+                        .height(52.dp)
                         .testTag("speak_french_button")
                 ) {
                     Icon(
@@ -394,7 +389,7 @@ fun LiveTranslatorScreen(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = if (isListening && activeSourceIsFrench) "Stop" else "Parler Français",
+                        text = if (isListening && activeSourceIsFrench) "Stop" else "Parler FR",
                         maxLines = 1
                     )
                 }
@@ -426,36 +421,34 @@ private fun EmptyTranslatorState(
         "How long have you lived in Montreal?"
     )
     Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = CreamCard),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "Start a Live Bilingual Dialogue",
-                style = MaterialTheme.typography.headlineSmall,
+                text = "Bilingual Voice Coach",
+                style = MaterialTheme.typography.titleLarge,
                 color = BordeauxPrimary
             )
-            Spacer(Modifier.height(6.dp))
             Text(
-                text = "Tap Speak English or Parler Français below for instant voice translation, IPA pronunciation, grammar notes, and audio playback—or tap a starter phrase:",
+                text = "Tap a mic below or try a starter phrase for translation, IPA & grammar notes.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.height(14.dp))
             starterPhrases.forEach { phrase ->
-                OutlinedButton(
+                Surface(
                     onClick = { onTryExample(phrase) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = "« $phrase »",
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.padding(14.dp)
                     )
                 }
             }
@@ -471,48 +464,35 @@ private fun LiveTurnBubble(
     onBookmark: () -> Unit
 ) {
     val isFrenchResult = !turn.isFromFrench
-    val container = if (isFrenchResult) BordeauxSoftTint.copy(alpha = 0.55f) else SageSoftTint.copy(alpha = 0.65f)
-    val border = if (isFrenchResult) BordeauxPrimary.copy(alpha = 0.45f) else SageSecondary.copy(alpha = 0.55f)
+    val container = if (isFrenchResult) CreamCard else SageSoftTint.copy(alpha = 0.6f)
 
     Card(
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = container),
-        border = BorderStroke(1.dp, border),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Column(modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 12.dp, bottom = 8.dp)) {
+            Surface(
+                color = if (isFrenchResult) BordeauxSoftTint else CreamCard,
+                shape = RoundedCornerShape(50)
             ) {
-                Surface(
-                    color = CreamCard,
-                    shape = RoundedCornerShape(50)
-                ) {
-                    Text(
-                        text = if (turn.isFromFrench) "FR → EN • ${turn.formality}" else "EN → FR • ${turn.formality}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = BordeauxDeep,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-                IconButton(onClick = onBookmark) {
-                    Icon(
-                        imageVector = if (turn.saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                        contentDescription = "Save phrase to phrasebook",
-                        tint = BordeauxPrimary
-                    )
-                }
+                Text(
+                    text = if (turn.isFromFrench) "FR → EN • ${turn.formality}" else "EN → FR • ${turn.formality}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = BordeauxDeep,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
             }
 
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = turn.originalText,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = turn.translatedText,
                 style = MaterialTheme.typography.titleLarge,
@@ -523,7 +503,7 @@ private fun LiveTurnBubble(
             if (turn.ipaGuide.isNotBlank()) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "IPA: ${turn.ipaGuide}",
+                    text = turn.ipaGuide,
                     style = MaterialTheme.typography.bodySmall,
                     color = SageDeep
                 )
@@ -537,7 +517,7 @@ private fun LiveTurnBubble(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Tip: ${turn.grammarNote}",
+                        text = turn.grammarNote,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(10.dp)
@@ -545,23 +525,32 @@ private fun LiveTurnBubble(
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = onReplayNormal,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("French 1.0x")
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onReplayNormal) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = "Listen at normal speed",
+                        tint = BordeauxPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-                OutlinedButton(
-                    onClick = onReplaySlow,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Icon(Icons.Rounded.SlowMotionVideo, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Slow 0.65x")
+                IconButton(onClick = onReplaySlow) {
+                    Icon(
+                        Icons.Rounded.SlowMotionVideo,
+                        contentDescription = "Listen slowly",
+                        tint = SageDeep,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onBookmark) {
+                    Icon(
+                        imageVector = if (turn.saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                        contentDescription = "Save phrase to phrasebook",
+                        tint = BordeauxPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }

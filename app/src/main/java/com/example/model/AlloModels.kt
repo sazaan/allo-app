@@ -43,10 +43,17 @@ enum class CefrLevel(
     ),
     C1(
         code = "C1",
-        nclcRange = "NCLC 9–12",
-        label = "C1 • Autonome (NCLC 9–12)",
+        nclcRange = "NCLC 9–10",
+        label = "C1 • Autonome (NCLC 9–10)",
         subtitle = "Rhetorical synthesis, nuanced concession & idiomatic mastery",
         certificationFocus = "Max TEF/TCF bilingual bonus points & Grande École C1"
+    ),
+    C2(
+        code = "C2",
+        nclcRange = "NCLC 11–12",
+        label = "C2 • Maîtrise (NCLC 11–12)",
+        subtitle = "Near-native precision, literary registers, Francophone varieties & rhetoric",
+        certificationFocus = "DALF C2 perfection & top-percentile 600–699 TEF/TCF mastery"
     )
 }
 
@@ -374,6 +381,20 @@ data class SrsDeckCard(
     val cefrCode: String,
     val phraseId: String? = null,
     val state: SrsCardState
+)
+
+data class CulturalNote(
+    val id: String,
+    val title: String,
+    val cefr: CefrLevel,
+    val category: String,
+    val region: String,
+    val summary: String,
+    val etiquetteTip: String,
+    val frenchPhrase: String,
+    val ipa: String,
+    val englishMeaning: String,
+    val linkedUnitIds: List<String> = emptyList()
 )
 
 sealed interface UiState<out T> {

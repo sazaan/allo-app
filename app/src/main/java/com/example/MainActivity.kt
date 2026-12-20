@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Context
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -8,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -28,6 +30,7 @@ import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -46,8 +49,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -72,6 +77,8 @@ import com.example.data.AlloFirestoreRepository
 import com.example.firebase.configureAppCheck
 import com.example.model.LearnerProfile
 import com.example.model.UiState
+import com.example.notifications.StudyReminderScheduler
+import com.example.ui.components.OnboardingWizardView
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ExamPrepScreen
 import com.example.ui.screens.LearnPathScreen
@@ -172,6 +179,7 @@ fun AlloAuthenticatedShell(
 
     val audioController = remember(currentUserId) { SpeechAudioController(context) }
     LaunchedEffect(audioController) {
+        StudyReminderScheduler.syncIfEnabled(context)
         kotlinx.coroutines.delay(350)
         audioController.warmUp()
     }
@@ -253,6 +261,12 @@ fun AlloAuthenticatedShell(
     val isPipSpeaking by audioController.isSpeaking.collectAsStateWithLifecycle()
     val partialTranscript by audioController.partialTranscript.collectAsStateWithLifecycle()
     val audioError by audioController.audioError.collectAsStateWithLifecycle()
+    val frenchLocaleTag by audioController.frenchLocaleTag.collectAsStateWithLifecycle()
+
+    val prefs = remember(context) { context.getSharedPreferences("allo_prefs", Context.MODE_PRIVATE) }
+    val onboardingKey = remember(currentUserId) { "onboarding_done_$currentUserId" }
+    var onboardingDone by remember(currentUserId) { mutableStateOf(prefs.getBoolean(onboardingKey, false)) }
+    var manualOnboarding by remember(currentUserId) { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(bannerMessage) {
@@ -280,6 +294,45 @@ fun AlloAuthenticatedShell(
     val todayKey = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) }
     val todayLog = dailyLogs.find { it.dateKey == todayKey }
 
+    val loadedProfile = (profileState as? UiState.Success<LearnerProfile>)?.data
+    LaunchedEffect(loadedProfile?.userId, loadedProfile?.totalXp, loadedProfile?.completedLessonIds) {
+        if (loadedProfile != null && !onboardingDone) {
+            val alreadyProgressed = loadedProfile.totalXp > 0L ||
+                loadedProfile.completedLessonIds.isNotEmpty() ||
+                loadedProfile.unlockedCefrLevels.size > 1
+            if (alreadyProgressed) {
+                prefs.edit().putBoolean(onboardingKey, true).apply()
+                onboardingDone = true
+            }
+        }
+    }
+
+    if (loadedProfile != null && (!onboardingDone || manualOnboarding)) {
+        OnboardingWizardView(
+            profile = loadedProfile,
+            isPipSpeaking = isPipSpeaking,
+            onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) },
+            onFinishOnboarding = { targetExam, targetCefr, dailyXpGoal, placedLevel, diagScore ->
+                mainViewModel.completeOnboarding(
+                    targetExam = targetExam,
+                    targetCefr = targetCefr,
+                    dailyXpGoal = dailyXpGoal,
+                    placedLevel = placedLevel,
+                    diagnosticScorePercent = diagScore
+                )
+                prefs.edit().putBoolean(onboardingKey, true).apply()
+                onboardingDone = true
+                manualOnboarding = false
+            },
+            onSkip = {
+                prefs.edit().putBoolean(onboardingKey, true).apply()
+                onboardingDone = true
+                manualOnboarding = false
+            }
+        )
+        return
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavRail = maxWidth >= 600.dp
 
@@ -288,31 +341,35 @@ fun AlloAuthenticatedShell(
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 if (!useNavRail) {
-                    NavigationBar(
-                        windowInsets = WindowInsets.navigationBars,
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ) {
-                        AlloDestination.entries.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateTo(dest) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label
-                                    )
-                                },
-                                label = { Text(dest.label, maxLines = 1) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                ),
-                                modifier = Modifier.testTag("nav_${dest.route}")
-                            )
+                    Column {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f), thickness = 1.dp)
+                        NavigationBar(
+                            windowInsets = WindowInsets.navigationBars,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp
+                        ) {
+                            AlloDestination.entries.forEach { dest ->
+                                val selected = currentRoute == dest.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateTo(dest) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = dest.label
+                                        )
+                                    },
+                                    label = { Text(dest.label, maxLines = 1) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    ),
+                                    modifier = Modifier.testTag("nav_${dest.route}")
+                                )
+                            }
                         }
                     }
                 }
@@ -390,7 +447,7 @@ fun AlloAuthenticatedShell(
                                     isListening = isListening,
                                     partialTranscript = partialTranscript,
                                     onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) },
-                                    onCaptureFrench = { onResult -> audioController.startListening("fr-FR", onResult) }
+                                    onCaptureFrench = { onResult -> audioController.startListening(frenchLocaleTag, onResult) }
                                 )
                             }
                             composable(AlloDestination.LIVE.route) {
@@ -412,17 +469,22 @@ fun AlloAuthenticatedShell(
                                     isPipSpeaking = isPipSpeaking,
                                     partialTranscript = partialTranscript,
                                     audioError = audioError,
+                                    frenchLocaleTag = frenchLocaleTag,
+                                    onSelectFrenchLocale = audioController::setFrenchLocale,
                                     onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) },
-                                    onCaptureFrench = { onResult -> audioController.startListening("fr-FR", onResult) }
+                                    onCaptureFrench = { onResult -> audioController.startListening(frenchLocaleTag, onResult) }
                                 )
                             }
                             composable(AlloDestination.EXAMS.route) {
                                 ExamPrepScreen(
                                     viewModel = practiceExamViewModel,
                                     profile = profile,
+                                    examAttempts = examAttempts,
                                     isListening = isListening,
                                     isPipSpeaking = isPipSpeaking,
                                     audioError = audioError,
+                                    frenchLocaleTag = frenchLocaleTag,
+                                    onSelectFrenchLocale = audioController::setFrenchLocale,
                                     onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) }
                                 )
                             }
@@ -434,6 +496,7 @@ fun AlloAuthenticatedShell(
                                     savedPhrases = savedPhrases,
                                     examAttempts = examAttempts,
                                     onPlayFrench = { text, slow -> audioController.speakFrench(text, slow) },
+                                    onRetakeOnboarding = { manualOnboarding = true },
                                     onSignOut = {
                                         audioController.stopSpeaking()
                                         audioController.stopListening()

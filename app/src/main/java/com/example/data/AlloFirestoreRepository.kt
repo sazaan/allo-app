@@ -389,13 +389,50 @@ class AlloFirestoreRepository(
             val uid = requireUserId()
             check(uid == userId)
             val safeExam = if (targetExam == "TCF") "TCF" else "TEF"
-            val safeCefr = if (targetCefr in listOf("A1", "A2", "B1", "B2", "C1")) targetCefr else "B2"
+            val safeCefr = if (targetCefr in listOf("A1", "A2", "B1", "B2", "C1", "C2")) targetCefr else "B2"
             val safeGoal = dailyXpGoal.coerceIn(10L, 500L)
             userRef.update(
                 mapOf(
                     "targetExam" to safeExam,
                     "targetCefr" to safeCefr,
                     "dailyXpGoal" to safeGoal,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, userRef.path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun completeOnboardingPlacement(
+        userId: String,
+        targetExam: String,
+        targetCefr: String,
+        dailyXpGoal: Long,
+        unlockedLevels: List<String>
+    ): Result<Unit> {
+        val userRef = db.collection("users").document(userId)
+        return try {
+            val uid = requireUserId()
+            check(uid == userId)
+            val safeExam = if (targetExam == "TCF") "TCF" else "TEF"
+            val safeCefr = if (targetCefr in listOf("A1", "A2", "B1", "B2", "C1", "C2")) targetCefr else "B2"
+            val safeGoal = dailyXpGoal.coerceIn(10L, 500L)
+            val safeUnlocked = unlockedLevels
+                .filter { it in listOf("A1", "A2", "B1", "B2", "C1", "C2") }
+                .ifEmpty { listOf("A1") }
+                .distinct()
+                .take(10)
+            userRef.update(
+                mapOf(
+                    "targetExam" to safeExam,
+                    "targetCefr" to safeCefr,
+                    "dailyXpGoal" to safeGoal,
+                    "unlockedCefrLevels" to safeUnlocked,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
@@ -518,6 +555,22 @@ class AlloFirestoreRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, colRef.path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteExamAttempt(userId: String, attemptId: String): Result<Unit> {
+        val docRef = db.collection("users").document(userId).collection("examAttempts").document(attemptId)
+        return try {
+            val uid = requireUserId()
+            check(uid == userId)
+            require(attemptId.isNotBlank())
+            docRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docRef.path)
             Result.failure(e)
         }
     }

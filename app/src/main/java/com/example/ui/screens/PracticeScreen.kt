@@ -28,11 +28,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material3.Button
@@ -40,6 +45,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -63,24 +69,32 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.CulturalNotesCatalog
 import com.example.data.PracticeAndExamCatalog
 import com.example.model.CefrLevel
+import com.example.model.CulturalNote
 import com.example.model.LearnerProfile
 import com.example.model.PronunciationGuide
 import com.example.model.PronunciationProgress
 import com.example.ui.components.AudioPlayButtonRow
+import com.example.ui.components.ConjugationLabSection
+import com.example.ui.components.DictationPracticeSection
 import com.example.ui.components.InteractiveAssessmentView
 import com.example.ui.components.PipMascot
 import com.example.ui.components.PipMood
+import com.example.ui.components.RegionalFrenchVoiceSelector
+import com.example.ui.theme.BordeauxDeep
 import com.example.ui.theme.BordeauxPrimary
 import com.example.ui.theme.BordeauxSoftTint
 import com.example.ui.theme.CreamCard
 import com.example.ui.theme.GoldSoftTint
 import com.example.ui.theme.GoldTertiary
 import com.example.ui.theme.SageDeep
+import com.example.ui.theme.SageSecondary
 import com.example.ui.theme.SageSoftTint
 import com.example.ui.theme.SuccessSage
 import com.example.ui.viewmodel.PipChatViewModel
@@ -95,6 +109,8 @@ fun PracticeScreen(
     isPipSpeaking: Boolean,
     partialTranscript: String,
     audioError: String?,
+    frenchLocaleTag: String = "fr-FR",
+    onSelectFrenchLocale: (String) -> Unit = {},
     onPlayFrench: (String, Boolean) -> Unit,
     onCaptureFrench: ((String) -> Unit) -> Unit = {}
 ) {
@@ -149,9 +165,12 @@ fun PracticeScreen(
         return
     }
 
-    var subTab by remember { mutableIntStateOf(0) } // 0 = Pip Chat, 1 = Quizzes, 2 = Pronunciation
+    var subTab by remember { mutableIntStateOf(0) } // 0 = Chat, 1 = Quiz, 2 = Verbs, 3 = Audio & Dictée, 4 = Culture
+    var audioSubMode by remember { mutableIntStateOf(0) } // 0 = Dictée Lab, 1 = Pronunciation
     var selectedTopic by remember { mutableStateOf(PracticeAndExamCatalog.quizTopics.first()) }
     var selectedCefr by remember { mutableStateOf("A2") }
+    var selectedCultureCefr by remember { mutableStateOf<CefrLevel?>(null) }
+    var selectedCultureCategory by remember { mutableStateOf<String?>(null) }
 
     if (subTab == 0) {
         Column(
@@ -159,18 +178,15 @@ fun PracticeScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            Column(modifier = Modifier.padding(start = 18.dp, top = 14.dp, end = 18.dp, bottom = 10.dp)) {
+            Column(
+                modifier = Modifier.padding(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
-                    text = "Practice Studio",
+                    text = "Practice",
                     style = MaterialTheme.typography.headlineLarge,
                     color = BordeauxPrimary
                 )
-                Text(
-                    text = "Free-form French conversation with Pip, quizzes & pronunciation",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(10.dp))
                 PracticeStudioTabBar(subTab = subTab, onSelect = { subTab = it })
             }
             PipConversationView(
@@ -190,22 +206,16 @@ fun PracticeScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 18.dp, top = 14.dp, end = 18.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 36.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Practice Studio",
+                    text = "Practice",
                     style = MaterialTheme.typography.headlineLarge,
                     color = BordeauxPrimary
                 )
-                Text(
-                    text = "Free-form French conversation with Pip, quizzes & pronunciation",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(10.dp))
                 PracticeStudioTabBar(subTab = subTab, onSelect = { subTab = it })
             }
         }
@@ -239,106 +249,309 @@ fun PracticeScreen(
         if (subTab == 1) {
             item {
                 Card(
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = CreamCard),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        Text("1. Choose CEFR Difficulty", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(8.dp))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(CefrLevel.entries) { level ->
-                                FilterChip(
-                                    selected = selectedCefr == level.code,
-                                    onClick = { selectedCefr = level.code },
-                                    label = { Text(level.code, fontWeight = FontWeight.Bold) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = BordeauxPrimary,
-                                        selectedLabelColor = CreamCard
-                                    ),
-                                    modifier = Modifier.height(48.dp)
-                                )
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Difficulty", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(CefrLevel.entries) { level ->
+                                    FilterChip(
+                                        selected = selectedCefr == level.code,
+                                        onClick = { selectedCefr = level.code },
+                                        label = { Text(level.code, fontWeight = FontWeight.Bold) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = BordeauxPrimary,
+                                            selectedLabelColor = CreamCard
+                                        ),
+                                        border = FilterChipDefaults.filterChipBorder(
+                                            enabled = true,
+                                            selected = selectedCefr == level.code,
+                                            borderColor = MaterialTheme.colorScheme.outline
+                                        ),
+                                        modifier = Modifier.height(48.dp)
+                                    )
+                                }
                             }
                         }
 
-                        Spacer(Modifier.height(14.dp))
-                        Text("2. Select Topic", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(8.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PracticeAndExamCatalog.quizTopics.forEach { topic ->
-                                val active = selectedTopic == topic
-                                Surface(
-                                    onClick = { selectedTopic = topic },
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = if (active) BordeauxSoftTint else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                    border = BorderStroke(1.dp, if (active) BordeauxPrimary else MaterialTheme.colorScheme.outline),
-                                    modifier = Modifier.fillMaxWidth()
+                            Text("Topic", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            PracticeAndExamCatalog.quizTopics.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = topic,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        if (active) {
-                                            Icon(Icons.Rounded.CheckCircle, contentDescription = "Selected", tint = BordeauxPrimary)
+                                    pair.forEach { topic ->
+                                        val active = selectedTopic == topic
+                                        Surface(
+                                            onClick = { selectedTopic = topic },
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = if (active) BordeauxSoftTint else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                            border = if (active) BorderStroke(1.5.dp, BordeauxPrimary) else null,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(64.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .padding(horizontal = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = topic,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = if (active) BordeauxPrimary else MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 2,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                if (active) {
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Icon(
+                                                        Icons.Rounded.CheckCircle,
+                                                        contentDescription = "Selected",
+                                                        tint = BordeauxPrimary,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            }
                                         }
+                                    }
+                                    if (pair.size == 1) {
+                                        Spacer(Modifier.weight(1f))
                                     }
                                 }
                             }
                         }
 
-                        Spacer(Modifier.height(16.dp))
-                        Button(
-                            onClick = { viewModel.startCuratedQuiz(selectedTopic, selectedCefr) },
-                            colors = ButtonDefaults.buttonColors(containerColor = BordeauxPrimary),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                                .testTag("start_curated_quiz_button")
-                        ) {
-                            Text("Start Quick Quiz")
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = { viewModel.startAiQuiz(selectedTopic, selectedCefr) },
-                            enabled = !isLoadingQuiz,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                                .testTag("start_ai_quiz_button")
-                        ) {
-                            if (isLoadingQuiz) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Pip is crafting questions...")
-                            } else {
-                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Generate Fresh AI Quiz ($selectedCefr)")
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = { viewModel.startCuratedQuiz(selectedTopic, selectedCefr) },
+                                colors = ButtonDefaults.buttonColors(containerColor = BordeauxPrimary),
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
+                                    .testTag("start_curated_quiz_button")
+                            ) {
+                                Text("Start Quick Quiz")
+                            }
+                            FilledTonalButton(
+                                onClick = { viewModel.startAiQuiz(selectedTopic, selectedCefr) },
+                                enabled = !isLoadingQuiz,
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = SageSoftTint,
+                                    contentColor = SageDeep
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
+                                    .testTag("start_ai_quiz_button")
+                            ) {
+                                if (isLoadingQuiz) {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Pip is crafting questions...")
+                                } else {
+                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Generate Fresh AI Quiz ($selectedCefr)")
+                                }
                             }
                         }
                     }
                 }
             }
-        } else {
+        } else if (subTab == 2) {
             item {
-                Text(
-                    text = "Master Parisian phonemes with slow audio & AI voice coaching:",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                ConjugationLabSection(
+                    onPlayFrench = onPlayFrench,
+                    onLogMistake = { cefr, sourceTitle, prompt, correctAnswer, explanation ->
+                        viewModel.logStudyMistake(cefr, sourceTitle, prompt, correctAnswer, explanation)
+                    },
+                    onDrillCompleted = { title, cefr, scorePercent ->
+                        viewModel.recordPracticeLabRound(
+                            title = title,
+                            sectionCode = "VERB_LAB",
+                            cefr = cefr,
+                            scorePercent = scorePercent,
+                            xp = 25,
+                            plumes = if (scorePercent >= 75) 12 else 6
+                        )
+                    }
                 )
             }
-            items(PracticeAndExamCatalog.pronunciationGuides, key = { it.id }) { guide ->
-                val progress: PronunciationProgress? = pronProgressList.find { it.guideId == guide.id }
-                PronunciationGuideCard(
-                    guide = guide,
-                    progress = progress,
-                    onOpen = { viewModel.openPronunciationGuide(guide) }
+        } else if (subTab == 3) {
+            item {
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = audioSubMode == 0,
+                        onClick = { audioSubMode = 0 },
+                        shape = SegmentedButtonDefaults.itemShape(0, 2),
+                        modifier = Modifier.testTag("audio_mode_dictee")
+                    ) { Text("La Dictée") }
+                    SegmentedButton(
+                        selected = audioSubMode == 1,
+                        onClick = { audioSubMode = 1 },
+                        shape = SegmentedButtonDefaults.itemShape(1, 2),
+                        modifier = Modifier.testTag("audio_mode_pronunciation")
+                    ) { Text("Pronunciation") }
+                }
+            }
+
+            if (audioSubMode == 0) {
+                item {
+                    DictationPracticeSection(
+                        currentLocaleTag = frenchLocaleTag,
+                        onSelectLocale = onSelectFrenchLocale,
+                        onPlayFrench = onPlayFrench,
+                        onLogMistake = { cefr, sourceTitle, prompt, correctAnswer, explanation ->
+                            viewModel.logStudyMistake(cefr, sourceTitle, prompt, correctAnswer, explanation)
+                        },
+                        onRoundCompleted = { title, cefr, avgScore ->
+                            viewModel.recordPracticeLabRound(
+                                title = title,
+                                sectionCode = "DICTEE",
+                                cefr = cefr,
+                                scorePercent = avgScore,
+                                xp = 30,
+                                plumes = if (avgScore >= 80) 15 else 7
+                            )
+                        }
+                    )
+                }
+            } else {
+                item {
+                    RegionalFrenchVoiceSelector(
+                        currentLocaleTag = frenchLocaleTag,
+                        onSelectLocale = onSelectFrenchLocale
+                    )
+                }
+                item {
+                    Text(
+                        text = "French sounds with slow playback & voice coaching",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                items(PracticeAndExamCatalog.pronunciationGuides, key = { it.id }) { guide ->
+                    val progress: PronunciationProgress? = pronProgressList.find { it.guideId == guide.id }
+                    PronunciationGuideCard(
+                        guide = guide,
+                        progress = progress,
+                        onOpen = { viewModel.openPronunciationGuide(guide) }
+                    )
+                }
+            }
+        } else {
+            val filteredNotes = CulturalNotesCatalog.notesFiltered(
+                cefr = selectedCultureCefr,
+                category = selectedCultureCategory
+            )
+            item {
+                Card(
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = CreamCard),
+                    border = BorderStroke(1.dp, SageSecondary.copy(alpha = 0.55f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Public,
+                                contentDescription = null,
+                                tint = SageDeep,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Francophone Cultural Notes",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = BordeauxPrimary
+                            )
+                        }
+                        Text(
+                            text = "Master social codes, dining etiquette, civic traditions, and Francophone differences across France, Québec, Belgium, Switzerland, and Africa (A1–C2).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            FilterChip(
+                                selected = selectedCultureCefr == null,
+                                onClick = { selectedCultureCefr = null },
+                                label = { Text("All Levels", fontWeight = FontWeight.SemiBold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = BordeauxPrimary,
+                                    selectedLabelColor = CreamCard
+                                ),
+                                modifier = Modifier.height(48.dp)
+                            )
+                        }
+                        items(CefrLevel.entries) { level ->
+                            FilterChip(
+                                selected = selectedCultureCefr == level,
+                                onClick = { selectedCultureCefr = if (selectedCultureCefr == level) null else level },
+                                label = { Text(level.code, fontWeight = FontWeight.Bold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = BordeauxPrimary,
+                                    selectedLabelColor = CreamCard
+                                ),
+                                modifier = Modifier.height(48.dp)
+                            )
+                        }
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            FilterChip(
+                                selected = selectedCultureCategory == null,
+                                onClick = { selectedCultureCategory = null },
+                                label = { Text("All Topics") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = SageDeep,
+                                    selectedLabelColor = CreamCard
+                                ),
+                                modifier = Modifier.height(48.dp)
+                            )
+                        }
+                        items(CulturalNotesCatalog.categories) { cat ->
+                            FilterChip(
+                                selected = selectedCultureCategory == cat,
+                                onClick = { selectedCultureCategory = if (selectedCultureCategory == cat) null else cat },
+                                label = { Text(cat) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = SageDeep,
+                                    selectedLabelColor = CreamCard
+                                ),
+                                modifier = Modifier.height(48.dp)
+                            )
+                        }
+                    }
+                }
+            }
+            items(filteredNotes, key = { it.id }) { note ->
+                CulturalNoteCard(
+                    note = note,
+                    onPlayFrench = onPlayFrench
                 )
             }
         }
@@ -350,33 +563,42 @@ private fun PracticeStudioTabBar(
     subTab: Int,
     onSelect: (Int) -> Unit
 ) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        SegmentedButton(
-            selected = subTab == 0,
-            onClick = { onSelect(0) },
-            shape = SegmentedButtonDefaults.itemShape(0, 3),
-            icon = { Icon(Icons.Rounded.ChatBubble, contentDescription = null, modifier = Modifier.size(17.dp)) },
-            modifier = Modifier.testTag("practice_tab_pip_chat")
-        ) {
-            Text("Pip Chat", maxLines = 1)
-        }
-        SegmentedButton(
-            selected = subTab == 1,
-            onClick = { onSelect(1) },
-            shape = SegmentedButtonDefaults.itemShape(1, 3),
-            icon = { Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(17.dp)) },
-            modifier = Modifier.testTag("practice_tab_quizzes")
-        ) {
-            Text("Quizzes", maxLines = 1)
-        }
-        SegmentedButton(
-            selected = subTab == 2,
-            onClick = { onSelect(2) },
-            shape = SegmentedButtonDefaults.itemShape(2, 3),
-            icon = { Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, modifier = Modifier.size(17.dp)) },
-            modifier = Modifier.testTag("practice_tab_audio")
-        ) {
-            Text("Audio", maxLines = 1)
+    val tabs = listOf(
+        Triple(0, "Chat", Icons.Rounded.ChatBubble) to "practice_tab_pip_chat",
+        Triple(1, "Quiz", Icons.Rounded.Quiz) to "practice_tab_quizzes",
+        Triple(2, "Verbs", Icons.Rounded.EditNote) to "practice_tab_verbs",
+        Triple(3, "Audio & Dictée", Icons.Rounded.RecordVoiceOver) to "practice_tab_audio",
+        Triple(4, "Culture", Icons.Rounded.Public) to "practice_tab_culture"
+    )
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(tabs, key = { it.first.first }) { (spec, tag) ->
+            val (idx, label, icon) = spec
+            val selected = subTab == idx
+            FilterChip(
+                selected = selected,
+                onClick = { onSelect(idx) },
+                label = { Text(label, fontWeight = FontWeight.SemiBold) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = BordeauxPrimary,
+                    selectedLabelColor = CreamCard,
+                    selectedLeadingIconColor = CreamCard
+                ),
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = selected,
+                    borderColor = MaterialTheme.colorScheme.outline
+                ),
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag(tag)
+            )
         }
     }
 }
@@ -390,8 +612,9 @@ private fun PronunciationGuideCard(
     Card(
         onClick = onOpen,
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, if (progress?.mastered == true) SuccessSage else MaterialTheme.colorScheme.outline),
+        colors = CardDefaults.cardColors(containerColor = CreamCard),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = BorderStroke(1.dp, if (progress?.mastered == true) SuccessSage.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("pronunciation_card_${guide.id}")
@@ -405,19 +628,19 @@ private fun PronunciationGuideCard(
             Surface(
                 color = BordeauxSoftTint,
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.size(54.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.GraphicEq,
                         contentDescription = null,
                         tint = BordeauxPrimary,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(guide.title, style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = "${guide.phonemeLabel} • ${guide.cefr}",
@@ -426,15 +649,17 @@ private fun PronunciationGuideCard(
                 )
                 if (progress != null && progress.practiceCount > 0) {
                     Text(
-                        text = "Best clarity: ${progress.bestScore}% • ${progress.practiceCount} drills",
+                        text = "Best clarity: ${progress.bestScore}%",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (progress.mastered) SuccessSage else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            if (progress?.mastered == true) {
-                Icon(Icons.Rounded.CheckCircle, contentDescription = "Mastered", tint = SuccessSage)
-            }
+            Icon(
+                imageVector = if (progress?.mastered == true) Icons.Rounded.CheckCircle else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = if (progress?.mastered == true) "Mastered" else "Open guide",
+                tint = if (progress?.mastered == true) SuccessSage else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -473,8 +698,8 @@ private fun PronunciationGuideDetailView(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
@@ -485,7 +710,7 @@ private fun PronunciationGuideDetailView(
                 Text("${guide.phonemeLabel} • ${guide.cefr}", style = MaterialTheme.typography.bodySmall, color = SageDeep)
             }
             PipMascot(
-                size = 64.dp,
+                size = 58.dp,
                 mood = when {
                     isListening -> PipMood.LISTENING
                     isPipSpeaking -> PipMood.SPEAKING
@@ -497,21 +722,18 @@ private fun PronunciationGuideDetailView(
             )
         }
 
-        // Articulation & Contrast Guide
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = GoldSoftTint),
-            border = BorderStroke(1.dp, GoldTertiary)
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = GoldSoftTint,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("How to Produce This Sound", style = MaterialTheme.typography.titleMedium, color = Color(0xFF634817))
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Mouth Position", style = MaterialTheme.typography.titleSmall, color = Color(0xFF634817))
                 Text(guide.mouthTip, style = MaterialTheme.typography.bodyMedium)
-                Text("Watch Out: ${guide.contrastHint}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Contrast: ${guide.contrastHint}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
-        // Selectable Practice Phrases
-        Text("Practice Phrases", style = MaterialTheme.typography.titleMedium)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(guide.examples.indices.toList()) { idx ->
                 FilterChip(
@@ -525,8 +747,9 @@ private fun PronunciationGuideDetailView(
 
         Card(
             shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.5.dp, BordeauxPrimary.copy(alpha = 0.5f)),
+            colors = CardDefaults.cardColors(containerColor = CreamCard),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
@@ -556,6 +779,7 @@ private fun PronunciationGuideDetailView(
                     },
                     enabled = !isEvaluating,
                     colors = ButtonDefaults.buttonColors(containerColor = BordeauxPrimary),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
@@ -564,11 +788,11 @@ private fun PronunciationGuideDetailView(
                     if (isEvaluating) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), color = CreamCard, strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Pip is evaluating pronunciation...")
+                        Text("Pip is evaluating...")
                     } else {
                         Icon(Icons.Rounded.Mic, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text(if (isListening) "Listening in French..." else "Say It Aloud for AI Feedback")
+                        Text(if (isListening) "Listening..." else "Say It Aloud")
                     }
                 }
             }
@@ -588,24 +812,147 @@ private fun PronunciationGuideDetailView(
 
         AnimatedVisibility(visible = eval != null) {
             eval?.let { result ->
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = SageSoftTint),
-                    border = BorderStroke(1.dp, SuccessSage)
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = SageSoftTint,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = "${result.clarityLabel} • ${result.scorePercent}%",
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleMedium,
                             color = SageDeep
                         )
                         Text(result.feedback, style = MaterialTheme.typography.bodyMedium)
-                        Text("Coach Tip: ${result.tip}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                        Text("Tip: ${result.tip}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+@Composable
+private fun CulturalNoteCard(
+    note: CulturalNote,
+    onPlayFrench: (String, Boolean) -> Unit
+) {
+    var expanded by remember(note.id) { mutableStateOf(false) }
+
+    Card(
+        onClick = { expanded = !expanded },
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = CreamCard),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("cultural_note_card_${note.id}")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(color = BordeauxSoftTint, shape = RoundedCornerShape(50)) {
+                        Text(
+                            text = note.cefr.code,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = BordeauxDeep,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                    Surface(color = SageSoftTint, shape = RoundedCornerShape(50)) {
+                        Text(
+                            text = note.region,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SageDeep,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = if (expanded) "Collapse note" else "Expand note",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Text(
+                text = note.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = BordeauxPrimary
+            )
+            Text(
+                text = note.summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            AnimatedVisibility(visible = expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = GoldSoftTint,
+                        border = BorderStroke(1.dp, GoldTertiary.copy(alpha = 0.7f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = note.etiquetteTip,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF634817),
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = BordeauxSoftTint.copy(alpha = 0.5f),
+                        border = BorderStroke(1.dp, BordeauxPrimary.copy(alpha = 0.25f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "« ${note.frenchPhrase} »",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = BordeauxPrimary
+                            )
+                            Text(
+                                text = note.ipa,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SageDeep
+                            )
+                            Text(
+                                text = note.englishMeaning,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            AudioPlayButtonRow(
+                                frenchText = note.frenchPhrase,
+                                onPlayNormal = { onPlayFrench(note.frenchPhrase, false) },
+                                onPlaySlow = { onPlayFrench(note.frenchPhrase, true) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

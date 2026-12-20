@@ -7,6 +7,8 @@ import com.example.ai.FrenchAiService
 import com.example.data.AlloFirestoreRepository
 import com.example.data.FrenchCurriculumCatalog
 import com.example.data.InteractiveChallengeBuilder
+import com.example.data.MistakeBookEngine
+import com.example.data.MistakeEntry
 import com.example.data.SpacedRepetitionEngine
 import com.example.model.AssessmentQuestion
 import com.example.model.CefrLevel
@@ -65,6 +67,10 @@ sealed interface ActiveLearningSession {
         val completed: Boolean = false,
         val earnedXp: Int = 0,
         val earnedPlumes: Int = 0
+    ) : ActiveLearningSession
+
+    data class MistakesReview(
+        val entries: List<MistakeEntry>
     ) : ActiveLearningSession
 }
 
@@ -183,7 +189,8 @@ class AlloMainViewModel(
 
     fun nextStudyCard() {
         val session = _learningSession.value as? ActiveLearningSession.LessonStudy ?: return
-        if (session.cardIndex + 1 < session.lesson.studyCards.size) {
+        val totalClassroomSteps = session.lesson.studyCards.size + 2
+        if (session.cardIndex + 1 < totalClassroomSteps) {
             _learningSession.value = session.copy(cardIndex = session.cardIndex + 1)
         } else {
             startLessonTest(session.unit, session.lesson)
@@ -283,11 +290,22 @@ class AlloMainViewModel(
             comboStreak = newCombo,
             bestCombo = maxOf(s.bestCombo, newCombo)
         )
+        if (!isCorrect) {
+            val answer = q.options.getOrNull(q.correctIndex).orEmpty()
+            recordMistakeInCloud(
+                cefr = s.cefr.code,
+                sourceTitle = s.title,
+                prompt = q.prompt,
+                correctAnswer = answer,
+                explanation = q.explanation
+            )
+        }
     }
 
     fun submitInteractiveAnswer(isCorrect: Boolean) {
         val s = _learningSession.value as? ActiveLearningSession.Assessment ?: return
         if (s.answerChecked || s.completed) return
+        val q = s.questions.getOrNull(s.currentIndex)
         val newCorrect = if (isCorrect) s.correctCount + 1 else s.correctCount
         val newCombo = if (isCorrect) s.comboStreak + 1 else 0
         _learningSession.value = s.copy(
@@ -297,6 +315,20 @@ class AlloMainViewModel(
             comboStreak = newCombo,
             bestCombo = maxOf(s.bestCombo, newCombo)
         )
+        if (!isCorrect && q != null) {
+            val answer = q.speakTargetFrench
+                ?: q.wordBankTokens.takeIf { it.isNotEmpty() }?.joinToString(" ")
+                ?: q.options.getOrNull(q.correctIndex).orEmpty()
+            if (answer.isNotBlank()) {
+                recordMistakeInCloud(
+                    cefr = s.cefr.code,
+                    sourceTitle = s.title,
+                    prompt = q.prompt,
+                    correctAnswer = answer,
+                    explanation = q.explanation
+                )
+            }
+        }
     }
 
     fun advanceAssessment() {
@@ -573,6 +605,105 @@ class AlloMainViewModel(
             }.onFailure {
                 _bannerMessage.value = it.localizedMessage ?: "Failed to save phrase."
             }
+        }
+    }
+
+    fun completeOnboarding(
+        targetExam: String,
+        targetCefr: String,
+        dailyXpGoal: Long,
+        placedLevel: CefrLevel,
+        diagnosticScorePercent: Int?
+    ) {
+        viewModelScope.launch {
+            val unlocked = FrenchCurriculumCatalog.levelsUnlockedUpTo(placedLevel)
+            repository.completeOnboardingPlacement(
+                userId = currentUserId,
+                targetExam = targetExam,
+                targetCefr = targetCefr,
+                dailyXpGoal = dailyXpGoal,
+                unlockedLevels = unlocked
+            ).onSuccess {
+                if (placedLevel != CefrLevel.A1) {
+                    _selectedCefr.value = placedLevel
+                }
+                if (diagnosticScorePercent != null) {
+                    repository.recordLearningProgress(
+                        userId = currentUserId,
+                        xpDelta = 25,
+                        plumesDelta = 15,
+                        studyMinutesDelta = 3,
+                        unlockedCefrLevel = placedLevel.code
+                    )
+                    repository.saveExamAttempt(
+                        userId = currentUserId,
+                        attemptType = "PLACEMENT",
+                        sectionCode = "ONBOARDING",
+                        title = "Diagnostic Placement • ${placedLevel.code}",
+                        scorePercent = diagnosticScorePercent,
+                        passed = placedLevel != CefrLevel.A1,
+                        cefrLevel = placedLevel.code,
+                        nclcBand = placedLevel.nclcRange,
+                        feedbackSummary = "Initial CEFR diagnostic placed learner at ${placedLevel.code}",
+                        userResponseSnippet = ""
+                    )
+                }
+                _bannerMessage.value = "Bienvenue ! Your French plan is ready at ${placedLevel.code}."
+            }.onFailure {
+                _bannerMessage.value = it.localizedMessage ?: "Couldn't save onboarding preferences."
+            }
+        }
+    }
+
+    fun startMistakesReview() {
+        val entries = MistakeBookEngine.extractMistakes(examAttemptsState.value)
+        _learningSession.value = ActiveLearningSession.MistakesReview(entries = entries)
+    }
+
+    fun markMistakeMastered(entry: MistakeEntry) {
+        val current = _learningSession.value as? ActiveLearningSession.MistakesReview
+        if (current != null) {
+            _learningSession.value = current.copy(entries = current.entries.filterNot { it.key == entry.key })
+        }
+        viewModelScope.launch {
+            if (entry.attemptDocId.isNotBlank()) {
+                repository.deleteExamAttempt(currentUserId, entry.attemptDocId)
+            }
+            repository.recordLearningProgress(
+                userId = currentUserId,
+                xpDelta = 8,
+                plumesDelta = 3,
+                studyMinutesDelta = 1
+            )
+            _bannerMessage.value = "Mistake mastered! +8 XP"
+        }
+    }
+
+    private fun recordMistakeInCloud(
+        cefr: String,
+        sourceTitle: String,
+        prompt: String,
+        correctAnswer: String,
+        explanation: String
+    ) {
+        if (prompt.isBlank() || correctAnswer.isBlank()) return
+        val key = MistakeBookEngine.buildKey(prompt, correctAnswer)
+        val existingKeys = MistakeBookEngine.extractMistakes(examAttemptsState.value).map { it.key }.toSet()
+        if (key in existingKeys) return
+
+        viewModelScope.launch {
+            repository.saveExamAttempt(
+                userId = currentUserId,
+                attemptType = "QUIZ",
+                sectionCode = MistakeBookEngine.MISTAKE_SECTION_CODE,
+                title = sourceTitle.take(140),
+                scorePercent = 0,
+                passed = false,
+                cefrLevel = cefr.take(10).ifBlank { "A1" },
+                nclcBand = "Mistake",
+                feedbackSummary = explanation.take(1500),
+                userResponseSnippet = MistakeBookEngine.encodeSnippet(key, prompt, correctAnswer)
+            )
         }
     }
 

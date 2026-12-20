@@ -25,8 +25,8 @@ val GoldDarkContainer = Color(0xFF4B3817)
 
 val CreamBackground = Color(0xFFFAF8F6)
 val CreamCard = Color(0xFFFFFFFF)
-val WarmSand = Color(0xFFF3EEEC)
-val WarmOutline = Color(0xFFE7E0DC)
+val WarmSand = Color(0xFFF4EFEA)
+val WarmOutline = Color(0xFFEBE4DF)
 
 val EspressoInk = Color(0xFF1E1918)
 val WarmCharcoal = Color(0xFF6B615E)

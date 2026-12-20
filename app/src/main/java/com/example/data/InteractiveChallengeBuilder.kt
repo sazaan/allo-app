@@ -80,8 +80,11 @@ object InteractiveChallengeBuilder {
         cards: List<StudyCard>,
         poolCards: List<StudyCard>
     ): AssessmentQuestion? {
-        val candidate = cards.firstOrNull { tokenizeFrenchSentence(it.french).size in 3..8 }
-            ?: cards.firstOrNull { tokenizeFrenchSentence(it.french).size >= 2 }
+        val naturalCards = cards.filterNot {
+            it.french.contains('•') || it.french.contains('≠') || it.french.contains('→')
+        }.ifEmpty { cards }
+        val candidate = naturalCards.firstOrNull { tokenizeFrenchSentence(it.french).size in 3..8 }
+            ?: naturalCards.firstOrNull { tokenizeFrenchSentence(it.french).size >= 2 }
             ?: return null
 
         val tokens = tokenizeFrenchSentence(candidate.french)
@@ -135,9 +138,12 @@ object InteractiveChallengeBuilder {
         cards: List<StudyCard>,
         avoidFrench: String?
     ): AssessmentQuestion? {
-        val candidate = cards.firstOrNull {
+        val naturalCards = cards.filterNot {
+            it.french.contains('•') || it.french.contains('≠') || it.french.contains('→')
+        }.ifEmpty { cards }
+        val candidate = naturalCards.firstOrNull {
             it.french != avoidFrench && tokenizeFrenchSentence(it.french).size in 2..9
-        } ?: cards.firstOrNull {
+        } ?: naturalCards.firstOrNull {
             tokenizeFrenchSentence(it.french).isNotEmpty()
         } ?: return null
 
@@ -156,6 +162,8 @@ object InteractiveChallengeBuilder {
         val firstClause = french
             .substringBefore("—")
             .substringBefore("/")
+            .substringBefore("•")
+            .substringBefore("→")
             .trim()
         return firstClause
             .split(Regex("\\s+"))

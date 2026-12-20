@@ -36,40 +36,50 @@ object PracticeAndExamCatalog {
         ),
         CertificationBenchmark(
             id = "c1_bilingual_max",
-            title = "C1 Bilingual Mastery Certification",
-            subtitle = "500–599+ / 699 on TEF & TCF (NCLC 9–12 top tier)",
+            title = "C1 Bilingual Certification (NCLC 9–10)",
+            subtitle = "500–599 / 699 on TEF & TCF (DALF C1 academic parity)",
             requiredNclc = 9,
             requiredCefr = "C1"
+        ),
+        CertificationBenchmark(
+            id = "c2_mastery_crown",
+            title = "DALF C2 & NCLC 11–12 Maîtrise",
+            subtitle = "600–699 / 699 on TEF & TCF (Near-native intellectual command)",
+            requiredNclc = 11,
+            requiredCefr = "C2"
         )
     )
 
     fun scorePercentToSectionReport(sectionCode: String, label: String, scorePercent: Int): CertificationSectionReport {
         val clamped = scorePercent.coerceIn(0, 100)
         val nclc = when {
-            clamped >= 94 -> 10
-            clamped >= 86 -> 9
-            clamped >= 78 -> 8
-            clamped >= 70 -> 7
-            clamped >= 60 -> 6
-            clamped >= 50 -> 5
-            clamped >= 38 -> 4
-            clamped >= 25 -> 3
+            clamped >= 98 -> 12
+            clamped >= 95 -> 11
+            clamped >= 90 -> 10
+            clamped >= 84 -> 9
+            clamped >= 76 -> 8
+            clamped >= 68 -> 7
+            clamped >= 58 -> 6
+            clamped >= 48 -> 5
+            clamped >= 36 -> 4
+            clamped >= 24 -> 3
             clamped >= 12 -> 2
             else -> 1
         }
         val cefr = when {
+            nclc >= 11 -> "C2"
             nclc >= 9 -> "C1"
             nclc >= 7 -> "B2"
             nclc >= 5 -> "B1"
             nclc >= 3 -> "A2"
             else -> "A1"
         }
-        val tef699 = (100 + (clamped * 5.65)).toInt().coerceIn(0, 699)
+        val tef699 = (100 + (clamped * 5.95)).toInt().coerceIn(0, 699)
         val tcfDisplay = if (sectionCode == "EE" || sectionCode == "EO") {
             val outOf20 = (clamped / 5.0).toInt().coerceIn(0, 20)
             "$outOf20 / 20"
         } else {
-            val tcf699 = (100 + (clamped * 5.75)).toInt().coerceIn(100, 699)
+            val tcf699 = (100 + (clamped * 5.99)).toInt().coerceIn(100, 699)
             "$tcf699 / 699"
         }
         return CertificationSectionReport(
@@ -95,7 +105,7 @@ object PracticeAndExamCatalog {
             id = "guide_nasal_vowels",
             title = "Nasal Vowels (an, on, in, un)",
             phonemeLabel = "/ɑ̃/ • /ɔ̃/ • /ɛ̃/",
-            cefr = "A1–B2",
+            cefr = "A1–C2",
             mouthTip = "Lower your soft palate so air flows gently through both nose and mouth—never pronounce the final 'n' or 'm' consonant!",
             contrastHint = "bon (/bɔ̃/) vs bonne (/bɔn/): once a vowel or second 'n' follows, the vowel stops being nasal.",
             examples = listOf(
@@ -108,7 +118,7 @@ object PracticeAndExamCatalog {
             id = "guide_french_r",
             title = "The Parisian Uvular R",
             phonemeLabel = "/ʁ/",
-            cefr = "A1–C1",
+            cefr = "A1–C2",
             mouthTip = "Keep the tip of your tongue resting behind your lower teeth and gently vibrate the back of your tongue near the uvula, like a soft gargle.",
             contrastHint = "Unlike Spanish or English R, the tongue tip never curls up or taps the roof of the mouth.",
             examples = listOf(
@@ -121,7 +131,7 @@ object PracticeAndExamCatalog {
             id = "guide_u_vs_ou",
             title = "French U vs OU Distinction",
             phonemeLabel = "/y/ vs /u/",
-            cefr = "A1–B2",
+            cefr = "A1–C2",
             mouthTip = "For 'ou' (/u/), round your lips like whistling 'oo'. To make 'u' (/y/), keep those tight rounded lips while trying to say 'ee'!",
             contrastHint = "tu (/ty/ = you) vs tout (/tu/ = all); dessus (/də.sy/ = above) vs dessous (/də.su/ = below).",
             examples = listOf(
@@ -132,28 +142,67 @@ object PracticeAndExamCatalog {
         ),
         PronunciationGuide(
             id = "guide_liaisons",
-            title = "Mandatory Liaisons & Enchaînement",
+            title = "Mandatory & Forbidden Liaisons",
             phonemeLabel = "/z/ • /n/ • /t/",
-            cefr = "A2–C1",
+            cefr = "A1–C2",
             mouthTip = "Carry an otherwise silent final consonant onto the start of the next word when it begins with a vowel or silent h: les_amis → /le.za.mi/.",
-            contrastHint = "Plural 's'/'x' links as /z/; 'd' links as /t/ (un grand_homme); never make a liaison after 'et' (and)!",
+            contrastHint = "Plural 's'/'x' links as /z/; 'd' links as /t/ (un grand_homme); NEVER make a liaison after 'et' (and) or before h aspiré!",
             examples = listOf(
                 StudyCard("Les amis ont deux ans.", "The friends are two years old.", "/le.z‿a.mi ɔ̃ dø.z‿ɑ̃/", "Liaise les_amis (/z/) and deux_ans (/z/)."),
                 StudyCard("Vous avez un petit appartement.", "You have a small apartment.", "/vu.z‿a.ve œ̃ pə.ti.t‿a.paʁ.tə.mɑ̃/", "Vous_avez (/z/) and petit_appartement (/t/)."),
-                StudyCard("En effet, c'est un très bon exemple.", "Indeed, it is a very good example.", "/ɑ̃.n‿e.fɛ sɛ.t‿œ̃/", "Liaise en_effet (/n/) and c'est_un (/t/).")
+                StudyCard("Un héros et un haricot (pas de liaison !).", "No liaison before h aspiré or after 'et'!", "/œ̃ e.ʁo e œ̃ a.ʁi.ko/", "Keep separate vowels cleanly before h aspiré!")
             )
         ),
         PronunciationGuide(
             id = "guide_silent_endings",
             title = "Silent Final Consonants & Verbs",
             phonemeLabel = "CaReFuL Rule",
-            cefr = "A1–B1",
+            cefr = "A1–B2",
             mouthTip = "Most final consonants (s, t, d, x, z, p) are silent—EXCEPT C, R, F, L (think CaReFuL) which are often pronounced!",
             contrastHint = "Verb endings -e, -es, -ent are completely silent: ils parlent sounds identical to il parle!",
             examples = listOf(
                 StudyCard("Ils mangent beaucoup de fruits frais.", "They eat lots of fresh fruit.", "/il mɑ̃ʒ bo.ku də fʁɥi fʁɛ/", "Silent -ent in mangent, silent -p in beaucoup, silent -s in frais."),
                 StudyCard("Le chef est avec un client.", "The chef is with a client.", "/lə ʃɛf ɛ.t‿a.vɛk œ̃ kli.jɑ̃/", "C in avec and F in chef are pronounced (CaReFuL!)."),
                 StudyCard("Il fait trop froid ce soir.", "It is too cold tonight.", "/il fɛ tʁo fʁwa sə swaʁ/", "Silent t/p/d in fait/trop/froid; pronounced R in soir.")
+            )
+        ),
+        PronunciationGuide(
+            id = "guide_e_caduc",
+            title = "Le E Caduc (Muet) & Natural Elision",
+            phonemeLabel = "/ə/ Rhythm",
+            cefr = "B1–C2",
+            mouthTip = "French drops unaccented 'e' (/ə/) inside fast rhythmic groups—unless dropping it would stack 3 consonants together (la loi des trois consonnes)!",
+            contrastHint = "'Je te le dis' becomes /ʒtə ldi/, whereas 'un appartement' keeps 'te' (/a.paʁ.tə.mɑ̃/) to avoid 'rtm'!",
+            examples = listOf(
+                StudyCard("Je ne sais pas → J'sais pas (chais pas).", "I don't know (fluid cadence).", "/ʃɛ pa/", "Common oral contraction—decode it fast in TCF/TEF Listening!"),
+                StudyCard("Samedi prochain, je pars à Nice.", "Next Saturday, I leave for Nice.", "/sam.di pʁɔ.ʃɛ̃/", "The 'e' in samedi vanishes smoothly in natural speech."),
+                StudyCard("Il faut que je prenne le train de neuf heures.", "Keep /ə/ whenever 3 consonants collide!", "/fɔ kə ʒpʁɛn/", "Natural alternating rhythm of dropped and kept schwa.")
+            )
+        ),
+        PronunciationGuide(
+            id = "guide_enchainement",
+            title = "Enchaînement & Syllabic Fluidity",
+            phonemeLabel = "CV • CV • CV",
+            cefr = "B1–C2",
+            mouthTip = "Even already-pronounced final consonants (l, r, v, k, t) resyllabify forward onto the next vowel so French flows without choppy glottal stops.",
+            contrastHint = "'Il arrive à l'heure' flows smoothly as /i.la.ʁi.va.lœʁ/—open syllables ending in vowels!",
+            examples = listOf(
+                StudyCard("Elle habite avec une amie à Arles.", "She lives with a friend in Arles.", "/ɛ.la.bi.ta.vɛ.ky.na.mi/", "Notice every pronounced consonant glides onto the next vowel."),
+                StudyCard("Quel âge a-t-elle aujourd'hui ?", "How old is she today?", "/kɛ.la.ʒa.tɛ.lo.ʒuʁ.dɥi/", "Fluid consonant handoff prevents robotic word-by-word pauses."),
+                StudyCard("Par ailleurs, un autre avis existe.", "Furthermore, another view exists.", "/pa.ʁa.jœʁ/", "R in 'par' glides smoothly into 'ailleurs'.")
+            )
+        ),
+        PronunciationGuide(
+            id = "guide_semi_vowels",
+            title = "Semi-Vowels & Glides (ui, ille, oi)",
+            phonemeLabel = "/ɥ/ • /j/ • /w/",
+            cefr = "A2–C2",
+            mouthTip = "French packs vowels into crisp single-syllable glides: /ɥ/ (lui, nuit), /j/ (fille, travailler), and /w/ (oui, soir).",
+            contrastHint = "'Lui' (/lɥi/ = 1 syllable, tight rounded 'u'→'i') is NOT 'Louis' (/lwi/ = 'ou'→'i')!",
+            examples = listOf(
+                StudyCard("Aujourd'hui, la pluie dure toute la nuit.", "Today, rain lasts all night.", "/o.ʒuʁ.dɥi la plɥi... nɥi/", "Start with tight /y/ lips on ui words!"),
+                StudyCard("Ma famille travaille à Marseille.", "My family works in Marseille.", "/fa.mij... maʁ.sɛj/", "Notice -ille = /j/ (except exception words ville, mille, tranquille = /il/!)."),
+                StudyCard("Les yeux brillent sous le soleil.", "Eyes sparkle under the sun.", "/le.z‿jø bʁij/", "Un œil (/œj/) vs des yeux (/j/).")
             )
         )
     )
@@ -166,37 +215,50 @@ object PracticeAndExamCatalog {
         "French Idioms & Nuance"
     )
 
-    fun starterQuizFor(topic: String, cefr: String): List<AssessmentQuestion> = when (topic) {
-        "Verb Conjugations" -> listOf(
-            AssessmentQuestion("qz_v1", QuestionKind.FILL_BLANK, "Complete ($cefr): « Hier soir, nous ___ au restaurant. » (aller)", null, listOf("sommes allés", "avons allé", "allions", "allons"), 0, "Aller uses être in the passé composé."),
-            AssessmentQuestion("qz_v2", QuestionKind.FILL_BLANK, "« Il faut que tu ___ ton passeport. » (prendre)", null, listOf("prennes", "prends", "prendras", "prenais"), 0, "Il faut que requires the subjunctive: que tu prennes."),
-            AssessmentQuestion("qz_v3", QuestionKind.LISTENING_CHOICE, "Listen and identify the tense:", "L'année prochaine, je voyagerai au Québec.", listOf("Future (I will travel)", "Past (I traveled)", "Present (I travel)", "Conditional (I would travel)"), 0, "Voyagerai is futur simple."),
-            AssessmentQuestion("qz_v4", QuestionKind.MULTIPLE_CHOICE, "Choose the right imparfait for 'nous' with finir:", null, listOf("nous finissions", "nous finissons", "nous finirons", "nous finîmes"), 0, "Nous finiss- stem + -ions = finissions.")
-        )
-        "Grammar & Pronouns" -> listOf(
-            AssessmentQuestion("qz_g1", QuestionKind.FILL_BLANK, "Replace 'à Marie': « Je ___ offre des fleurs. »", null, listOf("lui", "la", "elle", "y"), 0, "Offrir À quelqu'un → lui."),
-            AssessmentQuestion("qz_g2", QuestionKind.MULTIPLE_CHOICE, "Pick the accurate sentence:", null, listOf("C'est la ville où je suis né.", "C'est la ville que je suis né.", "C'est la ville qui je suis né.", "C'est la ville dont je suis né."), 0, "Où is the relative pronoun for places and time."),
-            AssessmentQuestion("qz_g3", QuestionKind.FILL_BLANK, "Replace 'de ce document': « J'___ ai besoin. »", null, listOf("en", "y", "le", "lui"), 0, "Avoir besoin DE quelque chose → en."),
-            AssessmentQuestion("qz_g4", QuestionKind.MULTIPLE_CHOICE, "Which takes a feminine agreement?", null, listOf("Les pommes que j'ai achetées", "Les pommes que j'ai acheté", "J'ai achetées les pommes", "Je leur ai achetées"), 0, "Direct object 'les pommes' precedes avoir → achetées.")
-        )
-        "Listening Comprehension" -> listOf(
-            AssessmentQuestion("qz_l1", QuestionKind.LISTENING_CHOICE, "Listen carefully:", "Le train à destination de Bordeaux partira voie quatre.", listOf("The train to Bordeaux will depart from track 4.", "The train from Bordeaux arrived 4 minutes late.", "Track 4 is closed today.", "Please buy a ticket for Bordeaux."), 0, "Voie quatre = platform/track 4."),
-            AssessmentQuestion("qz_l2", QuestionKind.LISTENING_CHOICE, "Listen to the voicemail:", "Bonjour, c'est Camille. Je suis coincée dans les embouteillages, j'aurai dix minutes de retard.", listOf("Camille is stuck in traffic and will be 10 minutes late.", "Camille cancelled the meeting.", "Camille arrived 10 minutes early.", "Camille took the metro."), 0, "Embouteillages = traffic jam."),
-            AssessmentQuestion("qz_l3", QuestionKind.LISTENING_CHOICE, "Listen to the announcement:", "N'oubliez pas de valider votre titre de transport avant de monter.", listOf("Remember to validate your transit ticket before boarding.", "Wait until the driver asks for your ticket.", "You cannot board with luggage.", "Transfers are free on weekends."), 0, "Titre de transport = transit ticket/pass."),
-            AssessmentQuestion("qz_l4", QuestionKind.LISTENING_CHOICE, "Listen to the café order:", "Je prendrai une formule déjeuner avec la soupe du jour.", listOf("I'll take a lunch combo with the soup of the day.", "I'll take only the dessert.", "Please bring the check now.", "Do you serve breakfast?"), 0, "Formule déjeuner = lunch set menu.")
-        )
-        "French Idioms & Nuance" -> listOf(
-            AssessmentQuestion("qz_i1", QuestionKind.MULTIPLE_CHOICE, "What does « avoir un coup de foudre » mean?", null, listOf("Love at first sight", "To catch a cold", "To get angry quickly", "To lose power"), 0, "Literally 'a lightning bolt' — instant love at first sight."),
-            AssessmentQuestion("qz_i2", QuestionKind.MULTIPLE_CHOICE, "If someone says « Ce n'est pas la mer à boire », they mean:", null, listOf("It's not that difficult / no big deal", "Don't drink tap water", "The ocean is polluted", "It's impossible"), 0, "Used to reassure someone that a task is manageable."),
-            AssessmentQuestion("qz_i3", QuestionKind.LISTENING_CHOICE, "Listen to the expression:", "Finalement, on a coupé la poire en deux.", listOf("In the end, we met halfway / compromised.", "We shared a pear for dessert.", "We argued all evening.", "We arrived at two o'clock."), 0, "Couper la poire en deux = split the difference."),
-            AssessmentQuestion("qz_i4", QuestionKind.MULTIPLE_CHOICE, "What does « poser un lapin à quelqu'un » mean?", null, listOf("To stand someone up", "To adopt a pet", "To tell a joke", "To cook dinner"), 0, "Classic conversational idiom meaning not showing up to a date/meeting.")
-        )
-        else -> listOf(
-            AssessmentQuestion("qz_e1", QuestionKind.MULTIPLE_CHOICE, "What is « un logement »?", null, listOf("Housing / accommodation", "A suitcase", "A meeting", "A bakery"), 0, "Frequently appears in TEF/TCF housing ads."),
-            AssessmentQuestion("qz_e2", QuestionKind.FILL_BLANK, "« Je cherche un appartement lumineux et ___ de la gare. »", null, listOf("proche", "loin", "entre", "sous"), 0, "Proche de = close to."),
-            AssessmentQuestion("qz_e3", QuestionKind.LISTENING_CHOICE, "Listen and choose the meaning:", "Pourriez-vous me confirmer la date de l'entretien ?", listOf("Could you confirm the interview date for me?", "Can we cancel the appointment?", "Where is the post office?", "I already sent the invoice."), 0, "Entretien = interview."),
-            AssessmentQuestion("qz_e4", QuestionKind.MULTIPLE_CHOICE, "Which word means 'currently' (false friend alert!)?", null, listOf("actuellement = currently", "actuellement = actually", "éventuellement = eventually", "librairie = library"), 0, "Actuellement means 'currently'; 'actually' is 'en fait'.")
-        )
+    fun starterQuizFor(topic: String, cefr: String): List<AssessmentQuestion> {
+        val advanced = cefr == "C1" || cefr == "C2"
+        return when (topic) {
+            "Verb Conjugations" -> listOf(
+                AssessmentQuestion("qz_v1", QuestionKind.FILL_BLANK, "Complete ($cefr): « Hier soir, nous ___ au restaurant. » (aller)", null, listOf("sommes allés", "avons allé", "allions", "allons"), 0, "Aller uses être in the passé composé."),
+                AssessmentQuestion("qz_v2", QuestionKind.FILL_BLANK, "« Il faut que tu ___ ton passeport. » (prendre)", null, listOf("prennes", "prends", "prendras", "prenais"), 0, "Il faut que requires the subjunctive: que tu prennes."),
+                AssessmentQuestion("qz_v3", QuestionKind.LISTENING_CHOICE, "Listen and identify the tense:", "L'année prochaine, je voyagerai au Québec.", listOf("Future (I will travel)", "Past (I traveled)", "Present (I travel)", "Conditional (I would travel)"), 0, "Voyagerai is futur simple."),
+                AssessmentQuestion("qz_v4", QuestionKind.MULTIPLE_CHOICE, "Choose the right imparfait for 'nous' with finir:", null, listOf("nous finissions", "nous finissons", "nous finirons", "nous finîmes"), 0, "Nous finiss- stem + -ions = finissions."),
+                AssessmentQuestion("qz_v5", QuestionKind.FILL_BLANK, if (advanced) "C1/C2 Subjunctive past: « Bien qu'elle ___ avant midi, elle a raté le train. » (partir)" else "Future anterior: « Dès que tu ___ fini, appelle-moi. » (avoir)", null, if (advanced) listOf("soit partie", "est partie", "ait parti", "fût partie") else listOf("auras", "as", "es", "avais"), 0, if (advanced) "Partir uses être → qu'elle soit partie." else "Dès que + futur antérieur (auras fini)."),
+                AssessmentQuestion("qz_v6", QuestionKind.MULTIPLE_CHOICE, if (advanced) "Which verb form is literary imperfect subjunctive (C2 recognition)?" else "Which conditional form means 'we should have'?", null, if (advanced) listOf("Encore eût-il fallu qu'il le sût !", "Encore aurait-il fallu qu'il sait !", "Bien qu'il a su", "Quand il saura") else listOf("Nous aurions dû appeler.", "Nous devons appeler.", "Nous devrons appeler.", "Nous avons dû appeler."), 0, if (advanced) "Circumflex û in eût / sût signals imperfect subjunctive." else "Devoir in past conditional = aurait dû.")
+            )
+            "Grammar & Pronouns" -> listOf(
+                AssessmentQuestion("qz_g1", QuestionKind.FILL_BLANK, "Replace 'à Marie': « Je ___ offre des fleurs. »", null, listOf("lui", "la", "elle", "y"), 0, "Offrir À quelqu'un → lui."),
+                AssessmentQuestion("qz_g2", QuestionKind.MULTIPLE_CHOICE, "Pick the accurate sentence:", null, listOf("C'est la ville où je suis né.", "C'est la ville que je suis né.", "C'est la ville qui je suis né.", "C'est la ville dont je suis né."), 0, "Où is the relative pronoun for places and time."),
+                AssessmentQuestion("qz_g3", QuestionKind.FILL_BLANK, "Replace 'de ce document': « J'___ ai besoin. »", null, listOf("en", "y", "le", "lui"), 0, "Avoir besoin DE quelque chose → en."),
+                AssessmentQuestion("qz_g4", QuestionKind.MULTIPLE_CHOICE, "Which takes a feminine agreement?", null, listOf("Les pommes que j'ai achetées", "Les pommes que j'ai acheté", "J'ai achetées les pommes", "Je leur ai achetées"), 0, "Direct object 'les pommes' precedes avoir → achetées."),
+                AssessmentQuestion("qz_g5", QuestionKind.FILL_BLANK, "C2/B2 Double pronoun imperative: 'Give them (les clés) to me!' → « Donne-___ ! »", null, listOf("les-moi", "moi-les", "leur-moi", "y-moi"), 0, "Affirmative imperative places COD before moi."),
+                AssessmentQuestion("qz_g6", QuestionKind.FILL_BLANK, if (advanced) "C2 causative rule: « Les lettres qu'elle a ___ envoyer sont parties. »" else "Relative preposition: « Voici le projet ___ nous travaillons. » (travailler sur)", null, if (advanced) listOf("fait", "faites", "faite", "faits") else listOf("sur lequel", "dont", "où", "qui"), 0, if (advanced) "'Fait' + infinitive is strictly invariable!" else "Preposition + lequel matches masculine 'projet'.")
+            )
+            "Listening Comprehension" -> listOf(
+                AssessmentQuestion("qz_l1", QuestionKind.LISTENING_CHOICE, "Listen carefully:", "Le train à destination de Bordeaux partira voie quatre.", listOf("The train to Bordeaux will depart from track 4.", "The train from Bordeaux arrived 4 minutes late.", "Track 4 is closed today.", "Please buy a ticket for Bordeaux."), 0, "Voie quatre = platform/track 4."),
+                AssessmentQuestion("qz_l2", QuestionKind.LISTENING_CHOICE, "Listen to the voicemail:", "Bonjour, c'est Camille. Je suis coincée dans les embouteillages, j'aurai dix minutes de retard.", listOf("Camille is stuck in traffic and will be 10 minutes late.", "Camille cancelled the meeting.", "Camille arrived 10 minutes early.", "Camille took the metro."), 0, "Embouteillages = traffic jam."),
+                AssessmentQuestion("qz_l3", QuestionKind.LISTENING_CHOICE, "Listen to the announcement:", "N'oubliez pas de valider votre titre de transport avant de monter.", listOf("Remember to validate your transit ticket before boarding.", "Wait until the driver asks for your ticket.", "You cannot board with luggage.", "Transfers are free on weekends."), 0, "Titre de transport = transit ticket/pass."),
+                AssessmentQuestion("qz_l4", QuestionKind.LISTENING_CHOICE, "Listen to the café order:", "Je prendrai une formule déjeuner avec la soupe du jour.", listOf("I'll take a lunch combo with the soup of the day.", "I'll take only the dessert.", "Please bring the check now.", "Do you serve breakfast?"), 0, "Formule déjeuner = lunch set menu."),
+                AssessmentQuestion("qz_l5", QuestionKind.LISTENING_CHOICE, "Listen for the speaker's attitude:", "Prétendre régler la crise en deux semaines relève de l'utopie.", listOf("Skeptical: solving the crisis in two weeks is wishful thinking.", "Certain it ends in two weeks.", "Delighted with fast progress.", "Indifferent to timelines."), 0, "Relève de l'utopie = unrealistic idealism."),
+                AssessmentQuestion("qz_l6", QuestionKind.LISTENING_CHOICE, "Listen to the rapid native exchange:", "T'inquiète, y'a pas de souci, on décale ça à jeudi matin.", listOf("Don't worry, no problem, we'll move that to Thursday morning.", "I am very worried about Thursday.", "We cancelled Thursday forever.", "Meet me Tuesday night."), 0, "Y'a pas de souci + décaler = move/reschedule.")
+            )
+            "French Idioms & Nuance" -> listOf(
+                AssessmentQuestion("qz_i1", QuestionKind.MULTIPLE_CHOICE, "What does « avoir un coup de foudre » mean?", null, listOf("Love at first sight", "To catch a cold", "To get angry quickly", "To lose power"), 0, "Literally 'a lightning bolt' — instant love at first sight."),
+                AssessmentQuestion("qz_i2", QuestionKind.MULTIPLE_CHOICE, "If someone says « Ce n'est pas la mer à boire », they mean:", null, listOf("It's not that difficult / no big deal", "Don't drink tap water", "The ocean is polluted", "It's impossible"), 0, "Used to reassure someone that a task is manageable."),
+                AssessmentQuestion("qz_i3", QuestionKind.LISTENING_CHOICE, "Listen to the expression:", "Finalement, on a coupé la poire en deux.", listOf("In the end, we met halfway / compromised.", "We shared a pear for dessert.", "We argued all evening.", "We arrived at two o'clock."), 0, "Couper la poire en deux = split the difference."),
+                AssessmentQuestion("qz_i4", QuestionKind.MULTIPLE_CHOICE, "What does « poser un lapin à quelqu'un » mean?", null, listOf("To stand someone up", "To adopt a pet", "To tell a joke", "To cook dinner"), 0, "Classic conversational idiom meaning not showing up to a date/meeting."),
+                AssessmentQuestion("qz_i5", QuestionKind.MULTIPLE_CHOICE, "What does « un coup d'épée dans l'eau » mean?", null, listOf("A futile, fruitless effort", "A thrilling duel", "A splash in a pool", "An urgent emergency"), 0, "C1/C2 literary idiom for wasted effort."),
+                AssessmentQuestion("qz_i6", QuestionKind.MULTIPLE_CHOICE, "Decode « à huis clos »:", null, listOf("Behind closed doors / in private session", "Inside a glass room", "Broadcast live to everyone", "At sunset"), 0, "Silent 's' in huis; private closed session.")
+            )
+            else -> listOf(
+                AssessmentQuestion("qz_e1", QuestionKind.MULTIPLE_CHOICE, "What is « un logement »?", null, listOf("Housing / accommodation", "A suitcase", "A meeting", "A bakery"), 0, "Frequently appears in TEF/TCF housing ads."),
+                AssessmentQuestion("qz_e2", QuestionKind.FILL_BLANK, "« Je cherche un appartement lumineux et ___ de la gare. »", null, listOf("proche", "loin", "entre", "sous"), 0, "Proche de = close to."),
+                AssessmentQuestion("qz_e3", QuestionKind.LISTENING_CHOICE, "Listen and choose the meaning:", "Pourriez-vous me confirmer la date de l'entretien ?", listOf("Could you confirm the interview date for me?", "Can we cancel the appointment?", "Where is the post office?", "I already sent the invoice."), 0, "Entretien = interview."),
+                AssessmentQuestion("qz_e4", QuestionKind.MULTIPLE_CHOICE, "Which word means 'currently' (false friend alert!)?", null, listOf("actuellement = currently", "actuellement = actually", "éventuellement = eventually", "librairie = library"), 0, "Actuellement means 'currently'; 'actually' is 'en fait'."),
+                AssessmentQuestion("qz_e5", QuestionKind.MULTIPLE_CHOICE, "In Québec/Belgium/Switzerland, what are « courriel » and « nonante »?", null, listOf("Email and 90", "Courier truck and noon", "Weekend and 70", "Laptop and 80"), 0, "Essential global Francophonie vocabulary."),
+                AssessmentQuestion("qz_e6", QuestionKind.MULTIPLE_CHOICE, "Spot the polite register word for 'housing lease / security deposit':", null, listOf("le bail / la caution", "le billet / la recette", "le cahier / l'ardoise", "le quai / l'arrêt"), 0, "Signing French leases requires bail, caution, état des lieux, préavis.")
+            )
+        }
     }
 
     // Level- and Exam-Specific CE (Reading & Lexique)
@@ -251,6 +313,18 @@ object PracticeAndExamCatalog {
                 options = listOf("où", "dont", "que", "qui"),
                 correctIndex = 0,
                 explanation = "Où replaces a location ('dans ce quartier')."
+            ),
+            AssessmentQuestion(
+                id = "ce_b1_6",
+                prompt = "[$exam • B1 Lexique] Read the apartment ad:\n« Studio meublé, loyer 720 € charges comprises, caution d'un mois exigée, libre dès le 1er mars. »\nWhat is « charges comprises »?",
+                options = listOf(
+                    "Utilities / building fees are included in the rent",
+                    "Furniture costs extra every month",
+                    "Pets are charged separately",
+                    "Security deposit is refunded daily"
+                ),
+                correctIndex = 0,
+                explanation = "Charges comprises (CC) = maintenance/water/heating fees included."
             )
         )
         "C1" -> listOf(
@@ -308,6 +382,92 @@ object PracticeAndExamCatalog {
                 ),
                 correctIndex = 0,
                 explanation = "Quoi qu'il en soit pivots gracefully regardless of prior objections."
+            ),
+            AssessmentQuestion(
+                id = "ce_c1_6",
+                prompt = "[$exam • C1 Structure] Select the sentence with accurate inversion and tense:",
+                options = listOf(
+                    "Aussi convient-il d'étayer cette thèse avant qu'elle ne devienne caduque.",
+                    "Aussi il convient d'étayer cette thèse avant qu'elle devient caduque.",
+                    "Encore faut-il que chacun sait pallier au manque.",
+                    "Quoique qu'il dise, il a tort."
+                ),
+                correctIndex = 0,
+                explanation = "Initial Aussi + inversion, étayer, and avant que + subjunctive."
+            )
+        )
+        "C2" -> listOf(
+            AssessmentQuestion(
+                id = "ce_c2_1",
+                prompt = "[$exam • C2 CE] Read the philosophical press commentary:\n« L'hyperconnexion contemporaine opère un paradoxe saisissant : plus les outils de communication multiplient les échanges instantanés, plus s'érode, en silence, l'art de l'attention soutenue. »\nWhat structural paradox does the author highlight?",
+                options = listOf(
+                    "Instant communication tools multiply contacts while quietly eroding deep sustained attention",
+                    "People communicate less frequently than before",
+                    "Instant messaging strengthens quiet contemplation",
+                    "Digital tools are becoming unaffordable"
+                ),
+                correctIndex = 0,
+                explanation = "Plus... plus s'érode en silence contrasts quantity of messages with depth of attention."
+            ),
+            AssessmentQuestion(
+                id = "ce_c2_2",
+                prompt = "[$exam • C2 Orthographe] Identify the ONLY grammatically spotless sentence under strict C2 agreement rules:",
+                options = listOf(
+                    "Les pièces qu'il a fait numériser, elles les ont lues tout émues mais toutes satisfaites.",
+                    "Les pièces qu'il a faites numériser, elles les ont lu toutes émues.",
+                    "Elles se sont succédées sans répit, quelque brillantes qu'elles fussent.",
+                    "Il me semble que cette analyse soit juste, malgré qu'elle date."
+                ),
+                correctIndex = 0,
+                explanation = "'Fait' + inf invariable, 'lues' agrees with preceding feminine plural 'les', 'tout émues' (vowel) vs 'toutes satisfaites' (consonant)!"
+            ),
+            AssessmentQuestion(
+                id = "ce_c2_3",
+                prompt = "[$exam • C2 Lexique & Droit] Complete:\n« ___ les réserves formulées par la commission, le projet fut adopté, ___ pour la direction de publier un bilan annuel. »",
+                options = listOf(
+                    "Nonobstant / à charge",
+                    "Malgré que / faute de quoi",
+                    "Eu égard / à l'insu",
+                    "Sous peine de / de plein droit"
+                ),
+                correctIndex = 0,
+                explanation = "Nonobstant + noun ('notwithstanding') + à charge pour X de + inf ('with the obligation upon')."
+            ),
+            AssessmentQuestion(
+                id = "ce_c2_4",
+                prompt = "[$exam • C2 Rhétorique] Read the sentence:\n« Va, l'éloge n'est guère mince : ce projet, loin de rester lettre morte, a fait florès outre-Atlantique. »\nWhich pair of stylistic features appears here?",
+                options = listOf(
+                    "Litotes ('n'est guère mince') paired with classical idiom ('faire florès') & periphrasis",
+                    "Anaphora paired with slang verlan",
+                    "Oxymoron paired with anglicism calque",
+                    "Pleonasm paired with casual ellipsis"
+                ),
+                correctIndex = 0,
+                explanation = "'N'est guère mince' = litotes; 'lettre morte' / 'faire florès' = elevated idioms; 'outre-Atlantique' = periphrasis."
+            ),
+            AssessmentQuestion(
+                id = "ce_c2_5",
+                prompt = "[$exam • C2 Syntaxe] Distinguish mood shifts accurately:\n« Réglez le débat ___ chacun comprenne » (intended purpose) vs « Il parla clairement, ___ tous ont acquiescé » (observed factual result):",
+                options = listOf(
+                    "de sorte que + subj / de sorte que + indicatif",
+                    "malgré que + ind / afin que + subj",
+                    "avant que + ind / pour peu que + ind",
+                    "pourvu que + ind / à moins que + fut"
+                ),
+                correctIndex = 0,
+                explanation = "De sorte que governs subjunctive for goal/intent and indicative for achieved outcome."
+            ),
+            AssessmentQuestion(
+                id = "ce_c2_6",
+                prompt = "[$exam • C2 CE] Interpret the writer's implicit critique:\n« S'appuyer sur une étude vieille de vingt ans pour invalider des mesures actuelles relève, au mieux, d'une légèreté méthodologique, au pire, d'un combat d'arrière-garde. »\nWhat is the author's tone?",
+                options = listOf(
+                    "Sharp, incisive critique accusing opponents of outdated methodology",
+                    "Warm endorsement of the 20-year-old study",
+                    "Indifferent technical summary",
+                    "Optimistic praise for historical methods"
+                ),
+                correctIndex = 0,
+                explanation = "Légèreté méthodologique + combat d'arrière-garde condemn outdated resistance."
             )
         )
         else -> listOf(
@@ -355,6 +515,13 @@ object PracticeAndExamCatalog {
                 options = listOf("aurions", "serions", "avons", "avions"),
                 correctIndex = 0,
                 explanation = "Payer takes avoir → conditionnel passé nous aurions payé."
+            ),
+            AssessmentQuestion(
+                id = "ce_b2_6",
+                prompt = "[$exam • B2 Lexique] Spot the right verbal adjective agreement:\n« Elle a exposé des arguments très ___. »",
+                options = listOf("convaincants", "convainquants", "convainquant", "convaincante"),
+                correctIndex = 0,
+                explanation = "Verbal adjective agrees in plural and drops 'u' → convaincants."
             )
         )
     }
@@ -417,6 +584,20 @@ object PracticeAndExamCatalog {
                 ),
                 correctIndex = 0,
                 explanation = "Remboursement intégral sous 48h ou envoi immédiat sans frais."
+            ),
+            AssessmentQuestion(
+                id = "co_b1_5",
+                kind = QuestionKind.LISTENING_CHOICE,
+                prompt = "[$exam • B1 CO] Listen to the town hall message:",
+                frenchAudioPrompt = "Pour renouveler votre carte de piscine annuelle, pensez à apporter une photo d'identité et un justificatif de domicile datant de moins de trois mois.",
+                options = listOf(
+                    "Bring an ID photo and recent proof of address under 3 months old",
+                    "Bring cash only—no documents are needed",
+                    "Annual passes were discontinued",
+                    "Photos must be over three months old"
+                ),
+                correctIndex = 0,
+                explanation = "Justificatif de domicile de moins de 3 mois = recent utility bill/lease."
             )
         )
         "C1" -> listOf(
@@ -475,6 +656,92 @@ object PracticeAndExamCatalog {
                 ),
                 correctIndex = 0,
                 explanation = "Quoi qu'on pense de... personne ne conteste plus l'impératif de..."
+            ),
+            AssessmentQuestion(
+                id = "co_c1_5",
+                kind = QuestionKind.LISTENING_CHOICE,
+                prompt = "[$exam • C1 CO] Listen to the diplomat's remark:",
+                frenchAudioPrompt = "Loin de moi l'idée de minimiser les progrès accomplis ; il n'en demeure pas moins que l'accès aux soins ruraux appelle une refonte ambitieuse.",
+                options = listOf(
+                    "Without downplaying progress, rural healthcare access still requires an ambitious overhaul",
+                    "Progress has been completely imaginary",
+                    "Rural healthcare already needs no further reform",
+                    "We should abandon rural clinics altogether"
+                ),
+                correctIndex = 0,
+                explanation = "Loin de moi l'idée de + il n'en demeure pas moins que."
+            )
+        )
+        "C2" -> listOf(
+            AssessmentQuestion(
+                id = "co_c2_1",
+                kind = QuestionKind.LISTENING_CHOICE,
+                prompt = "[$exam • C2 CO] Listen to the rapid cultural debate:",
+                frenchAudioPrompt = "Ce n'est pas que le rapport manque d'ambition, bien au contraire ; encore faudrait-il que ses auteurs ne fassent pas l'impasse sur les réalités de terrain, ne fût-ce que par souci de crédibilité.",
+                options = listOf(
+                    "Far from lacking ambition, the report fails by overlooking practical realities on the ground",
+                    "The authors lacked any ambition and stayed overly practical",
+                    "Field realities confirmed every number in the report",
+                    "Credibility is already guaranteed without edits"
+                ),
+                correctIndex = 0,
+                explanation = "Faire l'impasse sur = overlook; ne fût-ce que = if only for."
+            ),
+            AssessmentQuestion(
+                id = "co_c2_2",
+                kind = QuestionKind.LISTENING_CHOICE,
+                prompt = "[$exam • C2 CO] Listen to the ironic interview clip:",
+                frenchAudioPrompt = "Quelle fluidité remarquable ! Il n'aura fallu que quatre comités théodule et trois reports successifs pour valider une simple piste cyclable.",
+                options = listOf(
+                    "Biting sarcasm ridiculing bureaucratic committees and repeated delays for a simple bike lane",
+                    "Genuine praise for speedy municipal work",
+                    "A factual report praising four efficient committees",
+                    "Plans to remove existing bike lanes"
+                ),
+                correctIndex = 0,
+                explanation = "Antiphrase irony + 'comité théodule' (French idiom for useless bureaucratic committee)."
+            ),
+            AssessmentQuestion(
+                id = "co_c2_3",
+                kind = QuestionKind.LISTENING_CHOICE,
+                prompt = "[$exam • C2 CO] Listen to the Montreal Radio-Canada segment:",
+                frenchAudioPrompt = "D'ici la fin de semaine, les étudiants du cégep qui souhaitent magasiner des ouvrages usagés pourront se rendre au dépanneur culturel du campus dès l'heure du dîner.",
+                options = listOf(
+                    "Before the weekend, college students wanting to shop for used books can visit the campus corner shop at lunchtime",
+                    "University graduates are selling computers at dinner time",
+                    "Campus stores are closed until Monday evening",
+                    "Podcasts replace used textbooks"
+                ),
+                correctIndex = 0,
+                explanation = "Québec Francophone fluency: cégep, magasiner, fin de semaine, dîner = noon lunch!"
+            ),
+            AssessmentQuestion(
+                id = "co_c2_4",
+                kind = QuestionKind.LISTENING_CHOICE,
+                prompt = "[$exam • C2 CO] Listen to the legal journalist:",
+                frenchAudioPrompt = "À l'insu de la direction générale, des clauses seraient demeurées caduques faute d'approbation formelle sous huitaine.",
+                options = listOf(
+                    "Unbeknownst to senior management, certain clauses reportedly lapsed without approval within 8 days",
+                    "Management signed every clause publicly yesterday",
+                    "The clauses take effect automatically forever",
+                    "Eight weeks remain before review"
+                ),
+                correctIndex = 0,
+                explanation = "À l'insu de + conditionnel journalistique (seraient demeurées) + caduques + sous huitaine."
+            ),
+            AssessmentQuestion(
+                id = "co_c2_5",
+                kind = QuestionKind.LISTENING_CHOICE,
+                prompt = "[$exam • C2 CO] Listen to the colloquial Parisian excerpt:",
+                frenchAudioPrompt = "Chais pas s'il a assuré à l'oral, mais son dossier tient carrément la route : zéro blabla, que du concret.",
+                options = listOf(
+                    "Unsure how his oral defense went, yet his written file is rock-solid and concrete",
+                    "He failed both his oral exam and written file",
+                    "His essay was full of empty fluff",
+                    "Nobody drove on that highway today"
+                ),
+                correctIndex = 0,
+                explanation = "Chais pas = Je ne sais pas; tenir la route = hold up solidly."
             )
         )
         else -> listOf(
@@ -533,6 +800,20 @@ object PracticeAndExamCatalog {
                 ),
                 correctIndex = 0,
                 explanation = "Offre nettement inférieure à la demande."
+            ),
+            AssessmentQuestion(
+                id = "co_b2_5",
+                kind = QuestionKind.LISTENING_CHOICE,
+                prompt = "[$exam • B2 CO] Listen to the business update:",
+                frenchAudioPrompt = "Faute de réponse sous huitaine de la part du fournisseur, nous nous verrons contraints de résilier le contrat à l'amiable.",
+                options = listOf(
+                    "Absent a supplier reply within 8 days, they will cancel the contract amicably",
+                    "The supplier renewed the contract for 8 years",
+                    "Lawsuits have already started",
+                    "Payments were doubled today"
+                ),
+                correctIndex = 0,
+                explanation = "Sous huitaine = within 8 days; à l'amiable = amicably."
             )
         )
     }
@@ -593,6 +874,16 @@ object PracticeAndExamCatalog {
             instructions = "Compare the two viewpoints in your own words (personalized tutoring vs risk of cognitive over-reliance), then defend your balanced stance (min 140 words).",
             minWords = 140,
             suggestedMinutes = 25
+        ),
+        WritingPromptTask(
+            id = "ee_dalf_c2",
+            exam = "TEF",
+            sectionLabel = "C2 Maîtrise • Essai dialectique structuré",
+            cefrTarget = "C2 / NCLC 11–12",
+            title = "La gratuité des transports publics : utopie ou impératif ?",
+            instructions = "Write a refined 220+ word C2 essay using Cartesian structure (problématique, concession 'certes/nonobstant', lexical precision, zero anglicism calques, nuanced dépassement conclusion).",
+            minWords = 220,
+            suggestedMinutes = 40
         )
     )
 
@@ -664,6 +955,20 @@ object PracticeAndExamCatalog {
                 "Conclude with a nuanced recommendation"
             ),
             suggestedMinutes = 5
+        ),
+        SpeakingPromptTask(
+            id = "eo_dalf_c2",
+            exam = "TCF",
+            sectionLabel = "C2 Maîtrise • Exposé & Contre-argumentation",
+            cefrTarget = "C2 / NCLC 11–12",
+            title = "Diversité linguistique à l'ère des traducteurs IA",
+            scenario = "Deliver a persuasive 5-minute C2 oral exposé defending why deep multilingual education remains irreplaceable even as instant translation matures, and rebut a skeptical jury.",
+            bulletHints = listOf(
+                "Acknowledge AI convenience before exposing cultural & pragmatic limits",
+                "Deploy C2 nuances: 'ne fût-ce que', 'eu égard à', 'à plus forte raison'",
+                "Handle tough counter-examples calmly ('Si j'ai bien saisi...')"
+            ),
+            suggestedMinutes = 8
         )
     )
 }

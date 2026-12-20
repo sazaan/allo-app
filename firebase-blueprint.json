@@ -2,13 +2,13 @@
   "entities": {
     "LearnerProfile": {
       "title": "LearnerProfile",
-      "description": "Synced learner profile, CEFR A1-C1 curriculum unlocks, TEF/TCF readiness, and Pip gamification rewards.",
+      "description": "Synced learner profile, CEFR A1-C2 curriculum unlocks, TEF/TCF readiness, and Pip gamification rewards.",
       "type": "object",
       "properties": {
         "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
         "displayName": { "type": "string", "description": "Learner display name." },
         "targetExam": { "type": "string", "enum": ["TEF", "TCF"] },
-        "targetCefr": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1"] },
+        "targetCefr": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
         "dailyXpGoal": { "type": "integer" },
         "totalXp": { "type": "integer" },
         "weeklyXp": { "type": "integer" },
